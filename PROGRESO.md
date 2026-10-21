@@ -281,6 +281,10 @@ dentro de `game`. Pruebas: `node --test` (dentro de `game`). Reextraer datos: `n
   Brave guardadas en `tests/e2e/`); Fase 4 (build versionado, probado también desde subcarpeta); Fase 5
   (documentación); `v0.2.0` etiquetada; release y copia de seguridad final verificadas.
 - GitHub no subido: sin permiso de escritura con la cuenta disponible; decisión pendiente del usuario.
+- El ZIP de versión se genera ahora con zlib de Node (el `tar` de Git Bash no crea ZIP en Windows); la etiqueta
+  local `v0.2.0` se movió a ese commit (`5a2c7f1`) antes de publicar nada. Paquete `releases/inazuma-0.2.0.zip`
+  (sha256 `72b5169a…`) comprobado: descomprimido en otra carpeta pasa la E2E 5/5. Copia final:
+  `../backups/2026-10-21_v0.2.0/` (673 archivos, incluye `.git` y el paquete; 0 diferencias al re-extraer).
 
 ---
 
