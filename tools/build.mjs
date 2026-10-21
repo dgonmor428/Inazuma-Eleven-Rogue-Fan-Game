@@ -6,12 +6,12 @@
 //   dist/data/game.json        datos (se piden con ?v=<versión>)
 //   dist/assets/               recursos (no cambian entre versiones)
 //   dist/AVISO.txt, build.json aviso legal y resumen del build
-//   --zip → releases/inazuma-<versión>.zip + .sha256 (fuera de Git)
+//   --zip → releases/inazuma-<versión>.zip + .sha256 (fuera de Git; ZIP generado sin herramientas externas)
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execFileSync } from 'node:child_process';
+import { deflateRawSync, crc32 } from 'node:zlib';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
@@ -69,13 +69,39 @@ const info = { version: VERSION, fecha: new Date().toISOString(), archivos: file
 writeFileSync(join(DIST, 'build.json'), JSON.stringify(info, null, 1));
 console.log(`dist/ listo: versión ${VERSION}, ${info.archivos} archivos, ${info.mb} MB`);
 
+// ZIP mínimo sin dependencias (PNG/MP3/TTF se guardan sin comprimir; el resto, con deflate)
+function writeZip(zipPath, baseDir, list) {
+  const parts = [], central = []; let offset = 0;
+  const STORE = /\.(png|mp3|ttf|zip)$/i;
+  for (const f of list) {
+    const name = Buffer.from(relative(baseDir, f).split(sep).join('/'), 'utf8');
+    const data = readFileSync(f), crc = crc32(data);
+    const store = STORE.test(f), body = store ? data : deflateRawSync(data, { level: 9 });
+    const method = store ? 0 : 8;
+    const lh = Buffer.alloc(30);
+    lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt16LE(0x0800, 6); lh.writeUInt16LE(method, 8);
+    lh.writeUInt16LE(0, 10); lh.writeUInt16LE(0x21, 12); lh.writeUInt32LE(crc, 14); lh.writeUInt32LE(body.length, 18);
+    lh.writeUInt32LE(data.length, 22); lh.writeUInt16LE(name.length, 26); lh.writeUInt16LE(0, 28);
+    parts.push(lh, name, body);
+    const ch = Buffer.alloc(46);
+    ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(20, 4); ch.writeUInt16LE(20, 6); ch.writeUInt16LE(0x0800, 8); ch.writeUInt16LE(method, 10);
+    ch.writeUInt16LE(0, 12); ch.writeUInt16LE(0x21, 14); ch.writeUInt32LE(crc, 16); ch.writeUInt32LE(body.length, 20); ch.writeUInt32LE(data.length, 24);
+    ch.writeUInt16LE(name.length, 28); ch.writeUInt32LE(offset, 42);
+    central.push(ch, name);
+    offset += lh.length + name.length + body.length;
+  }
+  const cd = Buffer.concat(central), end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(list.length, 8); end.writeUInt16LE(list.length, 10);
+  end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(offset, 16);
+  writeFileSync(zipPath, Buffer.concat([...parts, cd, end]));
+}
+
 if (process.argv.includes('--zip')) {
   const REL = join(ROOT, 'releases'); mkdirSync(REL, { recursive: true });
   const zip = join(REL, `inazuma-${VERSION}.zip`);
-  rmSync(zip, { force: true });
-  // tar de Windows 10+ (bsdtar) y de la mayoría de sistemas crea ZIP con -a
-  execFileSync('tar', ['-a', '-c', '-f', zip, '-C', DIST, '.'], { stdio: 'inherit' });
+  writeZip(zip, DIST, walk(DIST).sort());
   const h = sha(readFileSync(zip));
-  writeFileSync(zip + '.sha256', `${h}  inazuma-${VERSION}.zip\n`);
-  console.log(`ZIP: releases${sep}inazuma-${VERSION}.zip (${(statSync(zip).size / 1e6).toFixed(1)} MB) sha256 ${h.slice(0, 16)}…`);
+  writeFileSync(zip + '.sha256', `${h}  inazuma-${VERSION}.zip
+`);
+  console.log(`ZIP: releases${sep}inazuma-${VERSION}.zip (${(statSync(zip).size / 1e6).toFixed(1)} MB) sha256 ${h.slice(0, 16)}...`);
 }

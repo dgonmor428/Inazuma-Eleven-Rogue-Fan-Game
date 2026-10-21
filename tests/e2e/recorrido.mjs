@@ -5,7 +5,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { start } from '../../server.js';
@@ -27,7 +27,7 @@ const errores = [], fallos = [];
 before(async () => {
   assert.ok(executablePath, 'No encuentro un navegador Chromium. Indica uno con la variable NAVEGADOR.');
   // E2E_DIR=dist prueba el build de producción en vez del código de desarrollo
-  srv = await start({ port: 0, dir: join(here, '..', '..', process.env.E2E_DIR || '.'), quiet: true });
+  srv = await start({ port: 0, dir: resolve(join(here, '..', '..'), process.env.E2E_DIR || '.'), quiet: true });
   base = srv.url;
   browser = await chromium.launch({ executablePath, headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
 });
