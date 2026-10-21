@@ -26,7 +26,8 @@ let browser, srv, base;
 const errores = [], fallos = [];
 before(async () => {
   assert.ok(executablePath, 'No encuentro un navegador Chromium. Indica uno con la variable NAVEGADOR.');
-  srv = await start({ port: 0, dir: join(here, '..', '..'), quiet: true });
+  // E2E_DIR=dist prueba el build de producción en vez del código de desarrollo
+  srv = await start({ port: 0, dir: join(here, '..', '..', process.env.E2E_DIR || '.'), quiet: true });
   base = srv.url;
   browser = await chromium.launch({ executablePath, headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
 });
@@ -120,7 +121,7 @@ test('audio: la memoria de pistas decodificadas está limitada', async () => {
   await key(p, 'Enter', 600);                  // título (desbloquea el audio)
   await key(p, 'ArrowDown', 100); await key(p, 'Enter', 500);   // Sala de música
   for (let i = 0; i < 6; i++) { await key(p, 'ArrowDown', 80); await key(p, 'Enter', 1500); }
-  const st = await p.evaluate(async () => (await import('/src/audio/sound.js')).status());
+  const st = await p.evaluate(async () => { const s = document.querySelector('script[type=module]').getAttribute('src').replace('main.js', 'audio/sound.js'); return (await import('/' + s)).status(); });
   assert.equal(st.state, 'running');
   assert.ok(st.decoded <= 4, 'pistas decodificadas en memoria: ' + st.decoded);
   await p.context().close();

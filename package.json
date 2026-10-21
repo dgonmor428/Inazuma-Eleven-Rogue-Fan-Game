@@ -9,7 +9,10 @@
     "recursos": "node tools/importar-recursos.mjs",
     "datos": "node tools/extract-data.mjs",
     "test": "node --test",
-    "test:e2e": "node --test tests/e2e/recorrido.mjs"
+    "test:e2e": "node --test tests/e2e/recorrido.mjs",
+    "test:e2e:dist": "node --test tests/e2e/dist.mjs",
+    "build": "node tools/build.mjs",
+    "release": "node tools/build.mjs --zip"
   },
   "devDependencies": {
     "playwright-core": "1.48.2"

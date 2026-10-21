@@ -1,11 +1,12 @@
 // Catálogo del juego (data/game.json, extraído sin cambios del index.html original).
+import { VERSION } from '../version.js';
 export let GAME = null;
 const byId = {};
 
 export async function loadCatalog(data) {
   if (data) GAME = data;
   else {
-    const r = await fetch('data/game.json');
+    const r = await fetch('data/game.json?v=' + VERSION);   // ?v=: la caché no sirve datos de otra versión
     if (!r.ok) throw new Error('No se pudo cargar data/game.json (' + r.status + ')');
     GAME = await r.json();
   }
