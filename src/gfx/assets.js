@@ -61,25 +61,11 @@ export async function matchSheet(refs) {
   c.width = w; c.height = refs.length * 48;
   const g = c.getContext('2d', { willReadFrequently: true });
   refs.forEach((r, k) => { g.drawImage(imgs[k], 0, r.row * 48, w, 48, 0, k * 48, w, 48); if (r.kit) recolor(g, w, k * 48, r.kit); });
+  // Las hojas completas (~7 MB cada una en memoria) ya no hacen falta: el partido usa su copia de 10 filas
+  for (const r of refs) cache.delete('assets/sprites/' + r.file);
   return c;
 }
 
-// Retrato 64×64 del juego en un <canvas> (para la interfaz DOM)
-export function faceCanvas(ref, size = 64, cls = 'pix') {
-  const c = document.createElement('canvas');
-  c.width = c.height = 64; c.className = cls;
-  c.style.width = c.style.height = size + 'px';
-  if (ref) sprite(faceFile(ref.file)).then(i => c.getContext('2d').drawImage(i, 0, ref.row * 64, 64, 64, 0, 0, 64, 64)).catch(() => {});
-  return c;
-}
-// Muñeco (primer fotograma, de frente) en un <canvas>
-export function bodyCanvas(ref, size = 48, kit) {
-  const c = document.createElement('canvas');
-  c.width = c.height = 48; c.className = 'pix';
-  c.style.width = c.style.height = size + 'px';
-  if (ref) sprite(ref.file).then(i => { const g = c.getContext('2d', { willReadFrequently: !!kit }); g.drawImage(i, 0, ref.row * 48, 48, 48, 0, 0, 48, 48); if (kit) recolor(g, 48, 0, kit); }).catch(() => {});
-  return c;
-}
 // Retrato listo para dibujar en un canvas del juego (null mientras carga)
 export function readyFace(ref) {
   return ref ? readyImage('assets/sprites/' + faceFile(ref.file)) : null;

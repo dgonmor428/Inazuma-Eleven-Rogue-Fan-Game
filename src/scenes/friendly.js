@@ -5,7 +5,7 @@ import { settings, saveSettings } from '../core/settings.js';
 import { load, save } from '../core/storage.js';
 import { GAME, PLAYER, TEAM, collRef, ROLE_SHORT } from '../data/catalog.js';
 import { readyUi, readyCrest, crestPath } from '../gfx/assets.js';
-import { text, rect, fitText } from '../gfx/pixel.js';
+import { text, rect, fitText, bigText } from '../gfx/pixel.js';
 import { play, sfx } from '../audio/sound.js';
 import { FORMATIONS, RAIMON, raimonSide, dataSide, startingTechs } from '../match/teams.js';
 import { page, nav, esc } from '../ui/menu.js';
@@ -15,14 +15,21 @@ import { MainMenu } from './mainmenu.js';
 
 /* ---------- Datos de equipos para los menús ---------- */
 export const GROUPS = [
-  ['story', 'Inazuma Eleven · Fútbol Frontier'], ['special', 'Equipos especiales'], ['chain', 'Equipos de desafío'],
-  ['story2', 'Inazuma Eleven 2 · Academia Alius'], ['story3', 'Inazuma Eleven 3 · Fase asiática'],
-  ['story4', 'Inazuma Eleven 3 · Torneo mundial'], ['dark', 'Inazuma Eleven 3 · Villanos'],
+  ['story', 'Inazuma Eleven - Fútbol Frontier'], ['special', 'Equipos especiales'], ['chain', 'Equipos de desafío'],
+  ['story2', 'Inazuma Eleven 2 - Academia Alius'], ['story3', 'Inazuma Eleven 3 - Fase asiática'],
+  ['story4', 'Inazuma Eleven 3 - Torneo mundial'], ['dark', 'Inazuma Eleven 3 - Villanos'],
 ];
+let teamCache = null;
 export function myTeam() {
+  if (teamCache) return teamCache;
   const t = load('equipo', { formation: RAIMON.formation, lineup: RAIMON.lineup.slice() });
-  if (!FORMATIONS[t.formation] || !Array.isArray(t.lineup) || t.lineup.length !== 5 || t.lineup.some(id => !PLAYER(id))) return { formation: RAIMON.formation, lineup: RAIMON.lineup.slice() };
-  return t;
+  const ok = FORMATIONS[t.formation] && Array.isArray(t.lineup) && t.lineup.length === 5 && t.lineup.every(id => PLAYER(id));
+  teamCache = ok ? t : { formation: RAIMON.formation, lineup: RAIMON.lineup.slice() };
+  return teamCache;
+}
+export function saveTeam(t) {
+  teamCache = { formation: t.formation, lineup: t.lineup.slice() };
+  save('equipo', teamCache);
 }
 const statAvg = ids => Math.round(ids.reduce((a, id) => a + Object.values(PLAYER(id).ie).reduce((x, y) => x + y, 0) / 6, 0) / ids.length);
 export function teamInfo(key) {
@@ -60,13 +67,13 @@ export const Friendly = {
     const el = page(bot.ui, {
       title: 'PARTIDO AMISTOSO',
       body: `<div class="list">
-        <button class="btn" data-a="a"><img src="${crestPath(A.crest)}" alt="">Tu equipo<small>${esc(A.name)} ▸</small></button>
-        ${cfg.a === 'Raimon' ? '<button class="btn" data-a="lineup">Alineación<small>' + esc(myTeam().formation) + ' ▸</small></button>' : ''}
-        <button class="btn" data-a="b"><img src="${crestPath(B.crest)}" alt="">Rival<small>${esc(B.name)} ▸</small></button>
-        <button class="btn" data-a="nivel">Nivel<small>◀ ${cfg.nivel === 'igualado' ? 'Igualado' : 'Real (datos)'} ▶</small></button>
-        <button class="btn" data-a="min">Duración<small>◀ ${settings.minutes} min ▶</small></button>
+        <button class="btn" data-a="a"><img src="${crestPath(A.crest)}" alt="">Tu equipo<small>${esc(A.name)} ></small></button>
+        ${cfg.a === 'Raimon' ? '<button class="btn" data-a="lineup">Alineación<small>' + esc(myTeam().formation) + ' ></small></button>' : ''}
+        <button class="btn" data-a="b"><img src="${crestPath(B.crest)}" alt="">Rival<small>${esc(B.name)} ></small></button>
+        <button class="btn" data-a="nivel">Nivel<small>< ${cfg.nivel === 'igualado' ? 'Igualado' : 'Real (datos)'} ></small></button>
+        <button class="btn" data-a="min">Duración<small>< ${settings.minutes} min ></small></button>
         <button class="btn big" data-a="go">¡Al campo!</button></div>`,
-      foot: '<b>Enter</b> aceptar · <b>←→</b> cambiar · <b>Esc</b> volver',
+      foot: '<b>Enter</b> aceptar - <b>Izq./Der.</b> cambiar - <b>Esc</b> volver',
     });
     const ids = [...el.querySelectorAll('.btn')].map(b => b.dataset.a);
     ctl = nav(el, {
@@ -106,7 +113,7 @@ export function startFriendly() {
   const teams = buildSides(cfg.a, cfg.b, f.fA, f.fB);
   go(PreMatch, {
     teams, names: { A: A.name, B: B.name }, crests: { A: A.crest, B: B.crest }, rival: B.key,
-    sub: cfg.nivel === 'igualado' ? 'Amistoso · nivel igualado' : 'Amistoso',
+    sub: cfg.nivel === 'igualado' ? 'Amistoso - nivel igualado' : 'Amistoso',
     onEnd: s => go(Result, { s, names: { A: A.name, B: B.name }, crests: { A: A.crest, B: B.crest }, again: startFriendly, change: () => go(Friendly), menu: () => go(MainMenu, { focus: 'friendly' }) }),
   });
 }
@@ -119,9 +126,9 @@ export const TeamPicker = {
     const groups = (p.raimon ? [['raimon', 'Tu club']] : []).concat(GROUPS);
     const body = groups.map(([kind, label]) => {
       const list = kind === 'raimon' ? [{ key: 'Raimon', name: 'Raimon', crest: 1 }] : GAME.teams.filter(t => t.kind === kind);
-      return `<div class="gold">${esc(label)}</div>` + list.map(t => `<button class="btn" data-k="${esc(t.key)}"${t.key === p.exclude ? ' aria-disabled="true" data-why="Ya es el otro equipo"' : ''}><img src="${crestPath(t.crest)}" alt="">${esc(t.name)}${t.key === p.current ? '<small>●</small>' : ''}</button>`).join('');
+      return `<div class="gold">${esc(label)}</div>` + list.map(t => `<button class="btn" data-k="${esc(t.key)}"${t.key === p.exclude ? ' aria-disabled="true" data-why="Ya es el otro equipo"' : ''}><img src="${crestPath(t.crest)}" alt="">${esc(t.name)}${t.key === p.current ? '<small>*</small>' : ''}</button>`).join('');
     }).join('');
-    const el = page(bot.ui, { title: p.title, scroll: true, body: `<div class="list">${body}</div>`, foot: '<b>↑↓</b> elegir · <b>Enter</b> aceptar · <b>Esc</b> volver' });
+    const el = page(bot.ui, { title: p.title, scroll: true, body: `<div class="list">${body}</div>`, foot: '<b>Flechas</b> elegir - <b>Enter</b> aceptar - <b>Esc</b> volver' });
     const keys = [...el.querySelectorAll('.btn')].map(b => b.dataset.k);
     pickFocus = p.current;
     pickCtl = nav(el, {
@@ -155,9 +162,7 @@ let lineCtl = null, lineState = null;
 export const Lineup = {
   enter(p) {
     const t = myTeam();
-    lineState = lineState && lineState.keep ? lineState : { formation: t.formation, lineup: t.lineup.slice(), slot: null, focusId: t.lineup[0], back: p.back };
-    lineState.keep = false;
-    if (p.back) lineState.back = p.back;
+    lineState = { formation: t.formation, lineup: t.lineup.slice(), slot: null, focusId: t.lineup[0], back: p.back };
     renderLineup();
   },
   menu(a) {
@@ -169,7 +174,7 @@ export const Lineup = {
     const g = top.ctx, L = lineState, id = L.focusId;
     if (!id) { const bg = readyUi('bg_team'); if (bg) g.drawImage(bg, 0, 0); return; }
     const slot = L.lineup.indexOf(id), role = slot >= 0 ? FORMATIONS[L.formation].roles[slot] : null;
-    playerCard(g, id, collRef(PLAYER(id)), { role: role || PLAYER(id).role, techs: startingTechs(PLAYER(id), role || PLAYER(id).role), title: slot >= 0 ? 'Titular · ' + (slot + 1) : 'Suplente' });
+    playerCard(g, id, collRef(PLAYER(id)), { role: role || PLAYER(id).role, techs: startingTechs(PLAYER(id), role || PLAYER(id).role), title: slot >= 0 ? 'Titular - ' + (slot + 1) : 'Suplente' });
   },
 };
 function renderLineup() {
@@ -180,13 +185,13 @@ function renderLineup() {
     return `<button class="btn${L.slot === i ? ' sel' : ''}" data-s="${i}" data-id="${id}"><span class="sky" style="width:18px">${ROLE_SHORT[role]}</span>${esc(pd.full)}<small>${warn ? '¡no es portero!' : ROLE_SHORT[pd.role]}</small></button>`;
   };
   const el = page(bot.ui, {
-    title: 'ALINEACIÓN · RAIMON', scroll: true,
-    body: `<div class="list"><button class="btn" data-a="form">Formación<small>◀ ${L.formation} ${esc(F.name)} ▶</small></button>
+    title: 'ALINEACIÓN - RAIMON', scroll: true,
+    body: `<div class="list"><button class="btn" data-a="form">Formación<small>< ${L.formation} ${esc(F.name)} ></small></button>
       ${L.lineup.map(row).join('')}
       <div class="gold">${L.slot != null ? 'Elige quién entra en el puesto ' + (L.slot + 1) : 'Banquillo (elige un puesto y luego un jugador)'}</div>
       ${bench.map(id => `<button class="btn" data-b="${id}" data-id="${id}">${esc(PLAYER(id).full)}<small>${ROLE_SHORT[PLAYER(id).role]}</small></button>`).join('')}
       <button class="btn big" data-a="ok">Guardar y volver</button></div>`,
-    foot: '<b>Enter</b> elegir/cambiar · <b>Esc</b> volver sin guardar',
+    foot: '<b>Enter</b> elegir/cambiar - <b>Esc</b> volver sin guardar',
   });
   const btns = [...el.querySelectorAll('.btn')];
   const want = L.slot != null ? btns.findIndex(b => b.dataset.s === String(L.slot)) : btns.findIndex(b => +b.dataset.id === L.focusId);
@@ -197,7 +202,7 @@ function renderLineup() {
       if (b.dataset.a === 'form') return cycleForm(1);
       if (b.dataset.a === 'ok') {
         if (FORMATIONS[L.formation].roles.some((r, i) => r === 'POR' && PLAYER(L.lineup[i]).role !== 'POR')) { sfx('buzz'); toast('En la portería solo puede jugar un portero'); return; }
-        save('equipo', { formation: L.formation, lineup: L.lineup }); lineState = null; toast('Alineación guardada'); return (L.back || (() => go(Friendly)))();
+        saveTeam(L); lineState = null; toast('Alineación guardada'); return (L.back || (() => go(Friendly)))();
       }
       if (b.dataset.s != null) {
         const i = +b.dataset.s;
@@ -231,7 +236,7 @@ export const PreMatch = {
       title: esc(p.sub || 'PARTIDO'), right: settings.minutes + ' min',
       body: `<div class="grid2"><div class="panel"><div class="gold">${esc(p.names.A)}</div>${row('A')}</div><div class="panel"><div class="gold">${esc(p.names.B)}</div>${row('B')}</div></div>
         <div class="list"><button class="btn big" data-a="go">¡Empezar!</button><button class="btn center" data-a="back">Volver</button></div>`,
-      foot: settings.control === 'raton' ? 'Control: <b>ratón</b> (clic en el campo)' : 'Control: <b>teclado</b> · WASD J K L Espacio',
+      foot: settings.control === 'raton' ? 'Control: <b>ratón</b> (clic en el campo)' : 'Control: <b>teclado</b> - WASD J K L Espacio',
     });
     vsCtl = nav(el, { onOk: b => b.dataset.a === 'go' ? go(Match, p) : (p.back ? p.back() : go(Friendly)), onBack: () => (p.back ? p.back() : go(Friendly)) });
   },
@@ -247,7 +252,7 @@ export const PreMatch = {
     text(g, fitText(g, p.names.A, 110), 60 - off, 128, { align: 'center', color: '#bde0ff' });
     text(g, fitText(g, p.names.B, 110), W - 60 + off, 128, { align: 'center', color: '#ffc8c0' });
     g.font = '24px InaPixel';
-    if (k >= 1) { g.fillStyle = '#101010'; g.fillText('VS', W / 2 - 13, 82); g.fillStyle = '#ffe81a'; g.fillText('VS', W / 2 - 14, 80); }
+    if (k >= 1) bigText(g, 'VS', W / 2, 80, { align: 'center', color: '#ffe81a', outline: null, drop: [1, 2] });
     p.teams.A.players.forEach((q, i) => face(g, q.sprite, 8 + i * 24, 146, 22));
     p.teams.B.players.forEach((q, i) => face(g, q.sprite, W - 30 - i * 24, 146, 22));
   },
@@ -279,15 +284,13 @@ export const Result = {
     panel(g, 8, 36, W - 16, 64);
     const ca = readyCrest(p.crests.A), cb = readyCrest(p.crests.B);
     if (ca) g.drawImage(ca, 16, 48); if (cb) g.drawImage(cb, W - 56, 48);
-    g.font = '24px InaPixel';
-    const sc = `${s.score.A} - ${s.score.B}`, w = Math.round(g.measureText(sc).width);
-    g.fillStyle = '#101010'; g.fillText(sc, W / 2 - w / 2 + 2, 78); g.fillStyle = '#ffe81a'; g.fillText(sc, W / 2 - w / 2, 76);
+    bigText(g, `${s.score.A} - ${s.score.B}`, W / 2, 76, { align: 'center', color: '#ffe81a', outline: null, drop: [2, 2] });
     text(g, s.forfeit ? 'Abandonado' : won ? '¡Victoria!' : lost ? 'Derrota' : 'Empate', W / 2, 92, { align: 'center', color: '#ffffff' });
     // Goleadores
     const goals = s.goalLog || [];
     if (goals.length) {
       panel(g, 8, 104, W - 16, Math.min(84, 12 + goals.length * 12));
-      goals.slice(0, 6).forEach((gl, i) => text(g, `${gl.team === 'A' ? '◀' : '▶'} ${gl.name || '—'} (${gl.half}.ª)`, gl.team === 'A' ? 14 : W - 14, 116 + i * 12, { align: gl.team === 'A' ? 'left' : 'right', color: gl.team === 'A' ? '#bde0ff' : '#ffc8c0', outline: null }));
+      goals.slice(0, 6).forEach((gl, i) => text(g, `${gl.name || '-'} (parte ${gl.half})`, gl.team === 'A' ? 14 : W - 14, 116 + i * 12, { align: gl.team === 'A' ? 'left' : 'right', color: gl.team === 'A' ? '#bde0ff' : '#ffc8c0', outline: null }));
     }
   },
 };

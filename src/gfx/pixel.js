@@ -74,9 +74,29 @@ export function fillEllipse(g, cx, cy, rx, ry, c) {
   }
 }
 
-// Barra con marco (aguante, recarga, carga del tiro…)
+// Barra con marco (aguante, recarga, carga del tiro...)
 export function bar(g, x, y, w, h, frac, fill, back = '#0a1230', border = '#101010') {
   rect(g, x - 1, y - 1, w + 2, h + 2, border);
   rect(g, x, y, w, h, back);
   rect(g, x, y, Math.max(0, Math.min(1, frac)) * w, h, fill);
+}
+
+// Texto a 24 px (la fuente de píxeles al doble) con contorno de 2 px y/o sombra desplazada.
+// outline: color del contorno (null = sin contorno); dirs: 8 (completo) o 4 (en cruz); drop: [dx, dy] de la sombra.
+export function bigText(g, str, x, y, { color = '#ffffff', outline = '#101010', dirs = 8, drop = null, dropColor = null, align = 'left' } = {}) {
+  str = String(str);
+  g.font = '24px InaPixel'; g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+  const w = Math.round(g.measureText(str).width);
+  const x0 = Math.round(align === 'center' ? x - w / 2 : align === 'right' ? x - w : x), y0 = Math.round(y);
+  if (outline) {
+    g.fillStyle = outline;
+    for (let dx = -2; dx <= 2; dx += 2) for (let dy = -2; dy <= 2; dy += 2) {
+      if (!dx && !dy) continue;
+      if (dirs === 4 && dx && dy) continue;
+      g.fillText(str, x0 + dx, y0 + dy);
+    }
+  }
+  if (drop) { g.fillStyle = dropColor || outline || '#101010'; g.fillText(str, x0 + drop[0], y0 + drop[1]); }
+  g.fillStyle = color; g.fillText(str, x0, y0);
+  return w;
 }

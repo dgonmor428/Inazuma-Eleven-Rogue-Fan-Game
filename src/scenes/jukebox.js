@@ -2,8 +2,8 @@
 import { top, bot, W, H } from '../core/console.js';
 import { go } from '../core/scenes.js';
 import { readyUi } from '../gfx/assets.js';
-import { text, rect, bar, fitText } from '../gfx/pixel.js';
-import { TRACKS, TRACK_GROUPS, play, stop, jingle, current, level, status } from '../audio/sound.js';
+import { text, rect, fitText } from '../gfx/pixel.js';
+import { TRACKS, TRACK_GROUPS, play, jingle, current, level, status } from '../audio/sound.js';
 import { page, nav, esc } from '../ui/menu.js';
 import { MainMenu } from './mainmenu.js';
 
@@ -16,7 +16,7 @@ export const Jukebox = {
     const el = page(bot.ui, {
       title: 'SALA DE MÚSICA', right: Object.keys(TRACKS).length + ' pistas', scroll: true,
       body: `<div class="list">${groups}<button class="btn center" data-a="back">Volver</button></div>`,
-      foot: '<b>Enter</b> escuchar · <b>Esc</b> volver',
+      foot: '<b>Enter</b> escuchar - <b>Esc</b> volver',
     });
     ctl = nav(el, {
       onFocus: b => { focusKey = b.dataset.k || null; },
@@ -36,9 +36,9 @@ export const Jukebox = {
     const cur = current() && TRACKS[current()], f = focusKey && TRACKS[focusKey];
     rect(g, 4, 4, W - 8, 44, '#101010'); rect(g, 5, 5, W - 10, 42, 'rgba(24,32,65,.92)');
     text(g, 'Sonando:', 10, 17, { color: '#ffb44a' });
-    text(g, cur ? fitText(g, cur.name, 190) : '—', 60, 17, { color: '#ffe81a' });
+    text(g, cur ? fitText(g, cur.name, 190) : '-', 60, 17, { color: '#ffe81a' });
     text(g, f ? 'Archivo: audio/' + f.file : '', 10, 31, { color: '#bdf6ff' });
-    text(g, f && f.loop ? `Bucle ${f.loop[0]} s → ${f.loop[1] || 'final'} s` : f ? 'Sin bucle' : '', 10, 43, { color: '#bdf6ff' });
+    text(g, f && f.loop ? `Bucle de ${f.loop[0]} s a ${f.loop[1] || 'final'} s` : f ? 'Sin bucle' : '', 10, 43, { color: '#bdf6ff' });
     // Medidor de nivel real de la salida de audio
     meter.push(level()); if (meter.length > 60) meter.shift();
     rect(g, 4, H - 22, W - 8, 18, '#101010');

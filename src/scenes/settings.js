@@ -12,7 +12,7 @@ const pct = v => Math.round(v * 100) + ' %';
 const OPTS = [
   { k: 'musicVol', label: 'Música', vals: [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1], fmt: pct, desc: 'Volumen de la música (pistas originales del ZIP).' },
   { k: 'sfxVol', label: 'Efectos', vals: [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1], fmt: pct, desc: 'Efectos SINTETIZADOS: el ZIP no trae efectos de sonido del juego.' },
-  { k: 'teamThemes', label: 'Tema del rival', vals: [true, false], fmt: v => v ? 'Sí' : 'No', desc: 'Royal Academy, Génesis… suenan con su propia música.' },
+  { k: 'teamThemes', label: 'Tema del rival', vals: [true, false], fmt: v => v ? 'Sí' : 'No', desc: 'Royal Academy, Génesis... suenan con su propia música.' },
   { k: 'layout', label: 'Pantallas', vals: ['auto', 'horiz', 'vert'], fmt: v => ({ auto: 'Automático', horiz: 'Lado a lado', vert: 'Una encima' }[v]), desc: 'Lado a lado aprovecha mejor un monitor panorámico.' },
   { k: 'scale', label: 'Escalado', vals: ['entero', 'ajustar'], fmt: v => v === 'entero' ? 'Píxel exacto' : 'Llenar ventana', desc: 'Píxel exacto: múltiplos enteros, sin deformar los sprites.' },
   { k: 'minutes', label: 'Duración', vals: [2, 4, 6, 8, 10], fmt: v => v + ' min', desc: 'Duración total del partido (dos partes).' },
@@ -28,10 +28,10 @@ function render() {
   el = page(bot.ui, {
     title: 'AJUSTES',
     scroll: true,
-    body: `<div class="list">${OPTS.map((o, i) => `<button class="btn" data-o="${i}">${esc(o.label)}<small>◀ ${esc(o.fmt(settings[o.k]))} ▶</small></button>`).join('')}
+    body: `<div class="list">${OPTS.map((o, i) => `<button class="btn" data-o="${i}">${esc(o.label)}<small>< ${esc(o.fmt(settings[o.k]))} ></small></button>`).join('')}
       <button class="btn" data-a="keys">Controles<small>ver</small></button>
       <button class="btn" data-a="back">Volver</button></div>`,
-    foot: '<b>←→</b> cambiar · <b>Esc</b> volver',
+    foot: '<b>Izq./Der.</b> cambiar - <b>Esc</b> volver',
   });
   ctl = nav(el, {
     initial: focus,
@@ -53,7 +53,7 @@ function change(i, d) {
   else settings[o.k] = n;
   saveSettings(); applyVolumes();
   if (o.k === 'layout' || o.k === 'scale') setLayout(settings.layout, settings.scale);
-  const b = el.querySelector(`[data-o="${i}"] small`); b.textContent = `◀ ${o.fmt(settings[o.k])} ▶`;
+  const b = el.querySelector(`[data-o="${i}"] small`); b.textContent = `< ${o.fmt(settings[o.k])} >`;
 }
 
 export const Settings = {
@@ -94,5 +94,5 @@ export const Keys = {
     ctl = nav(el, { onOk: () => go(Settings), onBack: () => go(Settings) });
   },
   menu(a) { ctl.handle(a); },
-  draw() { const g = top.ctx, img = readyUi('bg_whistle'); if (img) g.drawImage(img, 0, 0); text(g, 'Mando: A pase · X tiro · B al hueco', 8, 150); text(g, 'Y técnica · LB cambiar · RB regate · RT esprint', 8, 164); },
+  draw() { const g = top.ctx, img = readyUi('bg_whistle'); if (img) g.drawImage(img, 0, 0); text(g, 'Mando: A pase - X tiro - B al hueco', 8, 150); text(g, 'Y técnica - LB cambiar - RB regate - RT esprint', 8, 164); },
 };

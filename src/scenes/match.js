@@ -12,7 +12,6 @@ import { MatchView } from '../match/view.js';
 import { MatchHud } from '../match/hud.js';
 import { PX, K, MX, MY } from '../match/pitch.js';
 import { page, nav } from '../ui/menu.js';
-import { Keys } from './settings.js';
 
 let S = null;   // estado de la escena
 
@@ -27,12 +26,14 @@ export const Match = {
     bot.el.addEventListener('pointermove', onMove);
     bot.el.addEventListener('contextmenu', onContext);
     bot.el.classList.toggle('aim', settings.control === 'raton');
+    document.addEventListener('visibilitychange', onHidden);
   },
   exit() {
     bot.el.removeEventListener('pointerdown', onDown);
     removeEventListener('pointerup', onUp);
     bot.el.removeEventListener('pointermove', onMove);
     bot.el.removeEventListener('contextmenu', onContext);
+    document.removeEventListener('visibilitychange', onHidden);
     S = null;
   },
   menu(a) {
@@ -55,7 +56,7 @@ export const Match = {
     if (!S) return;
     if (S.loading) {
       for (const scr of [top, bot]) { rect(scr.ctx, 0, 0, W, H, '#101030'); }
-      text(bot.ctx, S.err ? 'Error: ' + S.err : 'Cargando jugadores…', W / 2, H / 2, { align: 'center', color: S.err ? '#ff8a7a' : '#ffb44a' });
+      text(bot.ctx, S.err ? 'Error: ' + S.err : 'Cargando jugadores...', W / 2, H / 2, { align: 'center', color: S.err ? '#ff8a7a' : '#ffb44a' });
       return;
     }
     S.view.draw(bot.ctx, S.paused ? 0 : dt);
@@ -116,6 +117,8 @@ function finishScene() {
 }
 
 /* ---------- Pausa ---------- */
+// Al ocultar la pestaña, el partido se pausa solo (el navegador deja de dar fotogramas)
+function onHidden() { if (document.hidden && S && !S.loading && !S.paused && !S.ended && !S.s.over) togglePause(); }
 function togglePause() {
   S.paused = !S.paused;
   sfx(S.paused ? 'ok' : 'back');
@@ -143,12 +146,11 @@ function showKeys() {
     title: 'CONTROLES', scroll: true,
     body: settings.control === 'raton'
       ? `<div class="panel">Clic en el campo: mover / conducir<br>Clic en un compañero: pase<br>Clic en la portería rival: tiro (mantén para cargar)<br>Clic derecho: supertécnica<br>Clic en el rival con balón: entrada<br>Defendiendo, clic en un compañero: controlarlo</div><button class="btn center">Volver</button>`
-      : `<div class="panel">WASD / flechas: mover · Mayús: esprint<br>J: pase (mantén = fuerte) / entrada<br>K: pase al hueco · L: tiro (mantén)<br>Espacio: supertécnica · U: cambiar técnica<br>I: regate · Q: cambiar jugador · P: pausa</div><button class="btn center">Volver</button>`,
+      : `<div class="panel">WASD / flechas: mover - Mayús: esprint<br>J: pase (mantén = fuerte) / entrada<br>K: pase al hueco - L: tiro (mantén)<br>Espacio: supertécnica - U: cambiar técnica<br>I: regate - Q: cambiar jugador - P: pausa</div><button class="btn center">Volver</button>`,
   });
   el.style.background = 'rgba(24,32,65,.9)';
   S.pauseNav = nav(el, { onOk: () => { S.paused = false; togglePause(); }, onBack: () => { S.paused = false; togglePause(); } });
 }
-void Keys;
 
 /* ---------- Ratón: como el lápiz táctil, en la pantalla de abajo ---------- */
 function toWorld(e) {

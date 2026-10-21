@@ -3,11 +3,10 @@
 import { W, H } from '../core/console.js';
 import { ELEM_LABEL, ROLE_SHORT } from '../data/catalog.js';
 import { F, controlled, contextTech, possession } from './engine.js';
-import { text, rect, frame, bar, fitText, textWidth } from '../gfx/pixel.js';
+import { text, rect, frame, bar, fitText, textWidth, bigText } from '../gfx/pixel.js';
 import { readyFace, readyCrest, readyUi } from '../gfx/assets.js';
-import { ELEM_COL } from './view.js';
+import { ELEM_HEX } from '../gfx/palette.js';
 
-const ELEM_HEX = { fuego: '#ff7a1a', viento: '#4fc8f0', bosque: '#5cc94a', 'montaña': '#c98f42', neutro: '#bbbbbb' };
 const TYPE_ICON = { tiro: 'T', regate: 'R', bloqueo: 'B', parada: 'P' };
 
 export class MatchHud {
@@ -49,9 +48,9 @@ export class MatchHud {
     rect(g, W / 2 - 30, 2, 60, 24, '#101010'); rect(g, W / 2 - 29, 3, 58, 22, '#182041');
     g.font = '24px InaPixel';
     const sc = `${s.score.A}-${s.score.B}`;
-    big(g, sc, W / 2, 22, '#ffe81a');
+    bigText(g, sc, W / 2, 22, { align: 'center', color: '#ffe81a', dirs: 4 });
     const t = Math.max(0, Math.ceil(s.time)), clock = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
-    text(g, s.golden ? 'Gol de oro' : (s.half === 1 ? '1.ª parte' : '2.ª parte'), 26, 25, { color: '#ffb44a' });
+    text(g, s.golden ? 'Gol de oro' : ('Parte ' + s.half), 26, 25, { color: '#ffb44a' });
     text(g, clock, W - 26, 25, { align: 'right', color: '#ffe81a' });
   }
 
@@ -119,10 +118,3 @@ export class MatchHud {
     this.log.forEach((l, i) => text(g, fitText(g, l.txt, W - 12), 6, y0 + 24 + i * 12, { color: l.c, outline: null }));
   }
 }
-function big(g, str, x, y, color) {
-  g.font = '24px InaPixel'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-  const w = Math.round(g.measureText(str).width), x0 = Math.round(x - w / 2);
-  g.fillStyle = '#101010'; for (const [dx, dy] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) g.fillText(str, x0 + dx, y + dy);
-  g.fillStyle = color; g.fillText(str, x0, y);
-}
-void ELEM_COL;

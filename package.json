@@ -1,11 +1,17 @@
 {
   "name": "inazuma-eleven-recreacion",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Recreación para navegador de Inazuma Eleven (3DS) a partir de los recursos originales del ZIP de referencia",
   "scripts": {
     "start": "node server.js 3080 --abrir",
+    "recursos": "node tools/importar-recursos.mjs",
     "datos": "node tools/extract-data.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "test:e2e": "node --test tests/e2e/recorrido.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.48.2"
   }
 }

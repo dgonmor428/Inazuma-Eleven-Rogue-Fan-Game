@@ -3,8 +3,9 @@
 import { W, H } from '../core/console.js';
 import { GAME } from '../data/catalog.js';
 import { F, controlled } from './engine.js';
-import { PX, K, PXZ, PW, PH, wx, wy, renderPitch, drawGoal } from './pitch.js';
-import { text, rect, fillEllipse, ellipse, bar, textWidth } from '../gfx/pixel.js';
+import { PXZ, PW, PH, wx, wy, renderPitch, drawGoal } from './pitch.js';
+import { text, rect, fillEllipse, ellipse, bar, textWidth, bigText } from '../gfx/pixel.js';
+import { ELEM_COL, ELEM_BAND, TEAM_COL } from '../gfx/palette.js';
 import { readyFace } from '../gfx/assets.js';
 
 // Fotogramas del juego de DS: 5 direcciones base; el resto se voltea (tabla del HTML original)
@@ -20,14 +21,7 @@ function dirOf(facing) {
   return [[2, true], [1, true], [0, false], [1, false], [2, false], [3, false], [4, false], [3, true]][k];
 }
 
-export const ELEM_COL = {
-  fuego: ['#fff1a0', '#ffc23a', '#ff7a1a', '#e8361a'], viento: ['#ffffff', '#d2f7ff', '#8fe9ff', '#3fb6e8'],
-  bosque: ['#e2ffa8', '#9ee860', '#52b83e', '#2c7d2c'], 'montaña': ['#ffe6b0', '#e0aa60', '#ae7232', '#6e4622'],
-  neutro: ['#ffffff', '#dddddd', '#bbbbbb', '#888888'],
-};
-export const ELEM_BAND = { fuego: ['#7a1404', '#ff6a10', '#ffd23a'], viento: ['#0b2f5e', '#2fa6e0', '#d2f7ff'], bosque: ['#174212', '#46ad35', '#e2ffa8'], 'montaña': ['#432a0e', '#b07434', '#ffe6b0'], neutro: ['#1d2752', '#6a7a9a', '#ffffff'] };
 const TYPE_TXT = { tiro: 'Supertécnica de tiro', parada: 'Supertécnica de portero', regate: 'Supertécnica de regate', bloqueo: 'Supertécnica de bloqueo' };
-const TEAM_COL = { A: '#3a8aff', B: '#ff4a3a' };
 
 // Balón de 7×7 en tres fases de giro
 function ballFrames() {
@@ -67,7 +61,7 @@ export class MatchView {
       }
       case 'halftime': this.setBanner('DESCANSO', '#ffe81a', 2); break;
       case 'golden': this.setBanner('¡GOL DE ORO!', '#ffd23a', 1.8); break;
-      case 'kickoff': this.setBanner(s.half === 2 && !this.secondShown ? '2.ª PARTE' : (s.t < 0.1 ? '¡A JUGAR!' : ''), '#ffffff', 0.9); if (s.half === 2) this.secondShown = true; break;
+      case 'kickoff': this.setBanner(s.half === 2 && !this.secondShown ? 'SEGUNDA PARTE' : (s.t < 0.1 ? '¡A JUGAR!' : ''), '#ffffff', 0.9); if (s.half === 2) this.secondShown = true; break;
       case 'setpiece': {
         const T = { banda: 'SAQUE DE BANDA', puerta: 'SAQUE DE PUERTA', corner: 'CÓRNER', offside: '¡FUERA DE JUEGO!' }[e.kind];
         this.setBanner(T, e.kind === 'offside' ? '#ffffff' : '#ffe81a', 1.1, true);
@@ -310,10 +304,10 @@ export class MatchView {
       g.drawImage(face, 0, c.ref.row * 64 + 4, 64, 44, fx - 7, y0 + 3, 64, 44);
     }
     const tx = rival ? fx - 8 : fx + 58, al = rival ? 'right' : 'left';
-    text(g, (rival ? 'Rival · ' : '') + (TYPE_TXT[c.kind] || 'Supertécnica'), tx, y0 + 14, { align: al, color: '#ffffff', outline: band[0] });
+    text(g, (rival ? 'Rival - ' : '') + (TYPE_TXT[c.kind] || 'Supertécnica'), tx, y0 + 14, { align: al, color: '#ffffff', outline: band[0] });
     // Nombre a 24 px si cabe; si no, a 12 px
     g.font = '24px InaPixel';
-    if (g.measureText(c.name).width <= W - 72) text2x(g, c.name, tx, y0 + 38, al, '#ffffff', band[0]);
+    if (g.measureText(c.name).width <= W - 72) bigText(g, c.name, tx, y0 + 38, { align: al, color: '#ffffff', outline: band[0], drop: [0, 3] });
     else text(g, c.name, tx, y0 + 32, { align: al, color: '#ffffff', outline: band[0] });
     g.restore();
   }
@@ -327,7 +321,7 @@ export class MatchView {
     if (b.small) text(g, b.txt, W / 2, y, { align: 'center', color: b.color, outline: '#102060' });
     else {
       rect(g, 0, y - 22 + Math.round((1 - k) * 10), W, 30 - Math.round((1 - k) * 20), 'rgba(16,32,96,0.55)');
-      text2x(g, b.txt, W / 2, y, 'center', b.color, '#102060');
+      bigText(g, b.txt, W / 2, y, { align: 'center', color: b.color, outline: '#102060', drop: [0, 3] });
     }
     g.restore();
   }
@@ -340,13 +334,3 @@ export class MatchView {
   }
 }
 const easeOut = k => 1 - Math.pow(1 - k, 3);
-// Texto a 24 px (la fuente de píxeles al doble) con contorno de 2 px
-function text2x(g, str, x, y, align, color, outline) {
-  g.font = '24px InaPixel'; g.textBaseline = 'alphabetic'; g.textAlign = 'left';
-  const w = Math.round(g.measureText(str).width);
-  const x0 = Math.round(align === 'center' ? x - w / 2 : align === 'right' ? x - w : x), y0 = Math.round(y);
-  g.fillStyle = outline;
-  for (let dx = -2; dx <= 2; dx += 2) for (let dy = -2; dy <= 2; dy += 2) if (dx || dy) g.fillText(str, x0 + dx, y0 + dy);
-  g.fillText(str, x0, y0 + 3);
-  g.fillStyle = color; g.fillText(str, x0, y0);
-}

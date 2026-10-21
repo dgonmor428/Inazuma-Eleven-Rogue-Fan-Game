@@ -76,8 +76,6 @@ export function buildMatchPlayer(id, role, stat, techs, row, pos, sprite) {
 // Raimon (Inazuma Eleven 1): jugadores del catálogo con sprite de la colección (equipación Raimon)
 export const RAIMON = { key: 'Raimon', name: 'Raimon', crest: 1, squad: [1, 3, 2, 6, 10, 11, 9, 4, 5, 7, 8, 12, 29], lineup: [1, 3, 2, 6, 10], formation: '1-2-1-1' };
 
-const sumIe = pd => Object.values(pd.ie).reduce((a, b) => a + b, 0);
-export const teamAvg = ids => ids.reduce((a, id) => a + sumIe(PLAYER(id)), 0) / ids.length;
 
 // Equipo de partido a partir de una plantilla Raimon (ids + formación)
 export function raimonSide(lineup, formation, factor = 1) {

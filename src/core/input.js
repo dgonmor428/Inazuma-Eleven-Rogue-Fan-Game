@@ -1,4 +1,4 @@
-// Entrada: teclado y mando. Los menús reciben acciones (arriba, abajo, ok, atrás…);
+// Entrada: teclado y mando. Los menús reciben acciones (arriba, abajo, ok, atrás...);
 // el partido lee un estado por fotograma (mover, esprint, botones pulsados y mantenidos).
 const held = new Set();
 const pressed = new Set();
@@ -82,6 +82,4 @@ export function readMatch(extra) {
   if (extra) extra(out);
   return out;
 }
-export const press = a => pressed.add(a);
 export const clearPressed = () => pressed.clear();
-export const isHeld = code => held.has(code);

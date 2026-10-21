@@ -5,7 +5,7 @@ import { PLAYER, TECH, ROLE_LABEL, ROLE_SHORT, ELEM_LABEL, STAT_KEYS, STAT_LABEL
 import { readyFace, readyCrest, readyUi } from '../gfx/assets.js';
 import { text, rect, frame, bar, fitText, textWidth } from '../gfx/pixel.js';
 
-export const ELEM_HEX = { fuego: '#ff7a1a', viento: '#4fc8f0', bosque: '#5cc94a', 'montaña': '#c98f42', neutro: '#bbbbbb' };
+import { ELEM_HEX } from '../gfx/palette.js';
 
 export function panel(g, x, y, w, h, fill = 'rgba(24,32,65,0.92)') {
   rect(g, x, y, w, h, '#101010'); frame(g, x + 1, y + 1, w - 2, h - 2, '#dedede'); rect(g, x + 2, y + 2, w - 4, h - 4, fill);

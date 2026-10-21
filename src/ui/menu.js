@@ -81,16 +81,19 @@ export function nav(root, opts = {}) {
   return ctl;
 }
 
-// Ventana de confirmación / aviso sobre la pantalla táctil
+// Ventana de confirmación / aviso sobre la pantalla táctil. Devuelve el índice del botón (−1 = cerrada)
+let closeCurrent = null;
 export function dialog(container, html, buttons) {
+  dialog.dismiss();
   return new Promise(resolve => {
     const d = document.createElement('div');
     d.className = 'modal';
     d.innerHTML = `<div class="panel">${html}<div class="list">${buttons.map((b, i) => `<button class="btn center" data-i="${i}">${esc(b)}</button>`).join('')}</div></div>`;
     container.appendChild(d);
-    const n = nav(d, { onOk: b => { d.remove(); resolve(+b.dataset.i); }, onBack: () => { d.remove(); resolve(-1); } });
-    dialog.active = n;
-    const done = resolve; void done;
-  }).finally(() => { dialog.active = null; });
+    const close = i => { if (closeCurrent !== close) return; closeCurrent = null; dialog.active = null; d.remove(); resolve(i); };
+    closeCurrent = close;
+    dialog.active = nav(d, { onOk: b => close(+b.dataset.i), onBack: () => close(-1) });
+  });
 }
 dialog.active = null;
+dialog.dismiss = () => { if (closeCurrent) closeCurrent(-1); };

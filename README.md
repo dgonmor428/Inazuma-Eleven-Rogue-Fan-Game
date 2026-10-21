@@ -9,24 +9,36 @@ Usa los sprites, retratos, escudos, fondos, fuente y música del ZIP de referenc
 El juego usa módulos de JavaScript y carga archivos (`fetch`), así que **necesita un servidor local**
 (abrir `index.html` con doble clic no funciona por las restricciones `file://` del navegador).
 
-**Opción 1 (Windows):** doble clic en `iniciar.bat`. Usa Node.js si está instalado y, si no, Python.
-Abre `http://localhost:3080`.
-
-**Opción 2 (Node.js 18 o superior):**
-
-```bash
-node server.js 3080
-```
-
-**Opción 3 (Python 3):**
+**0. Recursos (solo la primera vez en una copia nueva del repositorio).** Los sprites, la interfaz, la música y
+los datos del juego **no están en Git** (ver `LICENCIAS.md`). Descomprime `inazuma_rogue_completo.zip` e
+impórtalos; la herramienta comprueba cada archivo con los hashes de `data/manifest.json`:
 
 ```bash
-python -m http.server 3080
+node tools/importar-recursos.mjs "ruta/a/la/carpeta/descomprimida"
 ```
 
-Después abre `http://localhost:3080` en Chrome, Edge o Firefox.
+(Sin argumento usa `../_original`.)
 
-No hay dependencias que instalar ni servicios externos: todo está en esta carpeta.
+**1. Windows:** doble clic en `iniciar.bat` (usa Node.js si está instalado y, si no, Python).
+
+**2. Node.js 18 o superior:**
+
+```bash
+node server.js
+```
+
+Usa el puerto **3080**; si está ocupado prueba el siguiente libre y lo indica. Otro puerto: `node server.js 4000`.
+Abrir el navegador automáticamente: `node server.js --abrir`.
+
+**3. Python 3:**
+
+```bash
+python -m http.server 3080 --bind 127.0.0.1
+```
+
+Después abre `http://localhost:3080` en Chrome, Edge, Brave o Firefox.
+
+No hay dependencias que instalar para jugar ni servicios externos.
 
 ## Controles
 
@@ -57,18 +69,21 @@ El audio arranca con la primera tecla o clic (los navegadores bloquean el sonido
 game/
   index.html, styles/main.css   Página y estilo (paleta de los menús del juego)
   server.js, iniciar.bat        Servidor local sin dependencias
-  assets/sprites|ui|audio       Copia sin modificar de los recursos del ZIP
-  data/game.json                Catálogo extraído tal cual del index.html original
+  assets/sprites|ui|audio       Copia sin modificar de los recursos del ZIP (no se versiona)
+  data/game.json                Catálogo extraído tal cual del index.html original (no se versiona)
   data/manifest.json            Inventario de recursos con tamaños y hashes
   tools/extract-data.mjs        Vuelve a extraer los datos del HTML original
   src/core/                     Consola de dos pantallas, escenas, entrada, ajustes, guardado
   src/data/                     Acceso al catálogo
-  src/gfx/                      Carga de imágenes, recoloreado de equipación, dibujo en píxeles
-  src/audio/                    Música (MP3 del ZIP) y efectos (sintetizados, ver abajo)
+  src/gfx/                      Carga de imágenes, recoloreado de equipación, dibujo en píxeles, paleta
+  src/audio/                    Música (MP3 del ZIP, caché limitada) y efectos (sintetizados, ver abajo)
+  src/version.js                Número de versión
   src/match/                    Motor del partido (sin gráficos), campo, dibujo, marcador, equipos
   src/scenes/                   Pantallas: título, menús, amistoso, partido, resultado…
   src/ui/                       Componentes de menú y fichas
-  tests/                        Pruebas del motor (node --test)
+  tests/                        Pruebas del motor y del guardado (node --test)
+  tests/e2e/                    Pruebas en navegador real (npm run test:e2e)
+  tools/importar-recursos.mjs   Importa y verifica los recursos de terceros desde el ZIP
 ```
 
 Los originales están intactos en `../_original/` (y en el ZIP).
@@ -79,8 +94,20 @@ Los originales están intactos en `../_original/` (y en el ZIP).
 node --test
 ```
 
-Juega partidos completos IA contra IA sin navegador, comprueba que terminan, que la misma semilla da el
-mismo resultado y que los 54 equipos de los datos pueden jugar.
+Pruebas del motor (partidos completos IA contra IA, determinismo, los 54 equipos) y del guardado
+(datos dañados: una sola copia, reparación, nunca se pierde el original).
+
+Pruebas de extremo a extremo en un navegador real (Brave, Chrome o Edge instalados; necesitan `npm install`
+para la dependencia de desarrollo `playwright-core`, que no se usa para jugar):
+
+```bash
+npm install
+npm run test:e2e
+```
+
+Comprueban ventanas de varios tamaños, un partido completo con fotogramas reales (fps, teclado, final,
+revancha, pausa automática, abandono), el guardado dañado, el límite de memoria del audio y que no haya
+errores de consola ni recursos que fallen. Otro navegador: variable `NAVEGADOR` con su ruta.
 
 ## Qué es auténtico y qué no
 
