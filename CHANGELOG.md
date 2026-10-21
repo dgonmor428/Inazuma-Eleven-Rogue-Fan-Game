@@ -1,5 +1,24 @@
 # Cambios
 
+## 0.3.0 — 2026-10-21 (modo roguelike, gacha y plantilla)
+
+### Añadido
+- **Modo roguelike:** 4 etapas (Inazuma Eleven 1, 2 y las dos fases del 3) con sus rivales en orden y el último
+  como jefe; dificultad (Fácil 5 partidos y 3 vidas, Normal 6 y 2, Difícil 7 y 1); gol de oro; tras cada victoria
+  se elige una de tres recompensas (técnica nueva, evolución, fichaje temporal del rival vencido, habilidad o
+  monedas); derrota = una vida menos y se repite rival; etapas que se desbloquean; la partida se guarda en cada
+  paso y se puede continuar.
+- **Colección:** empiezas con la plantilla del Raimon del IE1; monedas, tickets y Rayos Raimon (1 cada 5 victorias).
+- **Gacha:** grupos Héroes, Rivales y Villanos; épica o mejor asegurada cada 10 tiradas; técnicas legendarias;
+  repetidos suben estrellas; máquina de cápsulas.
+- **Plantilla:** ficha de cada jugador, entrenamiento con monedas (tope según estrellas), Rayos y técnicas equipadas.
+- **Mi equipo:** editor de alineación con tu colección y «Mejor equipo automático»; lo usan el amistoso y el roguelike.
+
+### Corregido
+- Navegación con flechas: a izquierda/derecha se priorizan los botones de la misma fila.
+- Guardado: un dato dañado cuyo valor por defecto es vacío se repara quitando la clave.
+- Los retratos dentro de los menús ya no se colocan encima del título.
+
 ## 0.2.0 — 2026-10-21 (estabilización)
 
 ### Corregido

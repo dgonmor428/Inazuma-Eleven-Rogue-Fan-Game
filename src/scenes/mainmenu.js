@@ -5,6 +5,7 @@ import { readyUi } from '../gfx/assets.js';
 import { text, rect } from '../gfx/pixel.js';
 import { play } from '../audio/sound.js';
 import { page, nav, esc } from '../ui/menu.js';
+import { wallet } from '../ui/widgets.js';
 import { MENU_ITEMS } from './registry.js';
 
 let ctl = null, focused = 0, tCap = 0;
@@ -13,8 +14,8 @@ export const MainMenu = {
   enter(p) {
     play('title');
     const el = page(bot.ui, {
-      title: 'MENÚ PRINCIPAL',
-      body: `<div class="list">${MENU_ITEMS().map((m, i) => `<button class="btn" data-i="${i}"${m.locked ? ` aria-disabled="true" data-why="${esc(m.locked)}"` : ''}>${esc(m.label)}${m.badge ? `<small>${esc(m.badge)}</small>` : ''}</button>`).join('')}</div>`,
+      title: 'MENÚ PRINCIPAL', right: wallet({ rayos: true }),
+      body: `<div class="list compact">${MENU_ITEMS().map((m, i) => `<button class="btn" data-i="${i}"${m.locked ? ` aria-disabled="true" data-why="${esc(m.locked)}"` : ''}>${esc(m.label)}${m.badge ? `<small>${esc(m.badge)}</small>` : ''}</button>`).join('')}</div>`,
       foot: '<b>Flechas</b> elegir - <b>Enter</b> aceptar - ratón',
     });
     ctl = nav(el, {

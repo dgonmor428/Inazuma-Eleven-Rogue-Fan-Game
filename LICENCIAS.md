@@ -42,7 +42,8 @@ Partes de este proyecto que derivan directamente de ese código:
 | Archivo | Qué se adaptó |
 |---|---|
 | `src/match/engine.js` | Motor del partido (módulo `Logic`): física, pases, tiros, entradas, IA, porteros, saques. Es la parte más grande |
-| `src/match/teams.js` | Formaciones de 5, técnica «de historia», técnica de portero, fórmula de estadísticas |
+| `src/match/teams.js` | Formaciones de 5, técnica «de historia», técnica de portero, fórmula de estadísticas, habilidades pasivas |
+| `src/game/profile.js`, `gacha.js`, `run.js` | Diseño del perfil, el gacha (probabilidades, piedad, grupos) y el recorrido (calendario, vidas, recompensas) |
 | `src/audio/sound.js` | Tabla de pistas, nombres y puntos de bucle; efectos sintetizados |
 | `src/gfx/assets.js` | Recoloreado de la equipación Raimon (colores exactos del kit) |
 | `src/match/view.js` | Tabla de fotogramas y direcciones de las hojas (`ANIM`, `dirOf`) |
@@ -80,9 +81,10 @@ riesgo de reclamación ni la necesidad de autorización.
 
 ## 5. Contenido no auténtico dentro de los datos
 
-`data/game.json` incluye un jugador inventado por el autor del HTML («Karl Kappa (Papi Gavi)», id 39001)
-y campos de su gacha (`rarity`, `gacha`, `banner`, `ie0`). El juego no los muestra ni los cuenta como datos
-del juego original.
+`data/game.json` incluye un jugador inventado por el autor del HTML («Karl Kappa (Papi Gavi)», id 39001), que el
+juego no muestra ni cuenta, y campos de su diseño de gacha (`rarity`, `gacha`, `banner`) que **sí se usan** desde la
+versión 0.3.0 para las rarezas y los grupos del gacha: son decisiones de ese autor, no datos de los juegos
+originales. Los efectos de las habilidades pasivas también son suyos (los nombres provienen de los juegos).
 
 ## 6. Dependencias de desarrollo
 

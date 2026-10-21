@@ -1,6 +1,6 @@
 {
   "name": "inazuma-eleven-recreacion",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Recreación para navegador de Inazuma Eleven (3DS) a partir de los recursos originales del ZIP de referencia",

@@ -48,9 +48,11 @@ export function nav(root, opts = {}) {
       const dx = c.x - c0.x, dy = c.y - c0.y;
       const ok = dir === 'up' ? dy < -2 : dir === 'down' ? dy > 2 : dir === 'left' ? dx < -2 : dx > 2;
       if (!ok) return;
-      const main = dir === 'up' || dir === 'down' ? Math.abs(dy) : Math.abs(dx);
-      const side = dir === 'up' || dir === 'down' ? Math.abs(dx) : Math.abs(dy);
-      const s = main + side * 2.5;
+      const vert = dir === 'up' || dir === 'down';
+      const main = vert ? Math.abs(dy) : Math.abs(dx), side = vert ? Math.abs(dx) : Math.abs(dy);
+      // Primero los botones que comparten fila (←→) o columna (↑↓) con el actual
+      const overlap = vert ? r.left < r0.right - 1 && r.right > r0.left + 1 : r.top < r0.bottom - 1 && r.bottom > r0.top + 1;
+      const s = (overlap ? 0 : 1e5) + main + side * 2.5;
       if (s < bs) { bs = s; best = k; }
     });
     if (best >= 0) focus(best);

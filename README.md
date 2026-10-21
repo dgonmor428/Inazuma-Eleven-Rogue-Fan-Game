@@ -40,6 +40,15 @@ Después abre `http://localhost:3080` en Chrome, Edge, Brave o Firefox.
 
 No hay dependencias que instalar para jugar ni servicios externos.
 
+## Modos de juego
+
+- **Modo roguelike:** recorre la historia por etapas con vidas; tras cada victoria eliges una mejora temporal.
+- **Partido amistoso:** tu equipo (o cualquiera de los 54) contra el rival que elijas.
+- **Gacha y Plantilla:** consigue jugadores con tickets, entrénalos con monedas y elige tu equipo.
+- **Sala de música, Ajustes e Información.**
+
+El progreso (colección, monedas, tickets, etapas y el recorrido en curso) se guarda en el navegador.
+
 ## Controles
 
 | Acción | Teclado | Mando |

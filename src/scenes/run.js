@@ -90,7 +90,7 @@ export const RunSetup = {
         <button class="btn" data-a="team">Mi equipo<small>${t.formation} &gt;</small></button>
         <button class="btn big" data-a="go">¡Empezar el recorrido!</button>
         <button class="btn center" data-a="back">Volver</button></div>`,
-      foot: 'Técnicas, habilidades y fichajes se pierden al acabar',
+      foot: 'Las mejoras del recorrido son temporales',
     });
     sctl = nav(el, {
       initial: 2,   // ¡Empezar el recorrido!

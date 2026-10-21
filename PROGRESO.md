@@ -1,6 +1,6 @@
 # PROGRESO — estado del proyecto y punto de reanudación
 
-Última actualización: 2026-10-21 · Versión estable: **v0.2.0** · Rama `main` en GitHub (repositorio privado del
+Última actualización: 2026-10-21 · Versión estable: **v0.3.0** · Rama `main` en GitHub (repositorio privado del
 responsable del proyecto; se transferirá a otra cuenta más adelante).
 
 Rutas relativas a la carpeta del proyecto (`game/`). Los originales están en `../_original/` (el ZIP
@@ -39,6 +39,10 @@ Reglas del responsable del proyecto (vigentes):
 - Memoria acotada (audio decodificado y hojas de sprites).
 - Build de producción versionado (`dist/`), paquete de versión (`releases/`), recursos de terceros fuera de Git
   e importables con verificación de hashes.
+- **Modo roguelike** (v0.3.0): 4 etapas, dificultad con partidos y vidas, mapa, gol de oro, recompensas (técnica,
+  evolución, fichaje temporal, habilidad, monedas), derrota con pérdida de vida, desbloqueo de etapas, guardar y
+  continuar. **Colección** (empieza con el Raimon del IE1), **gacha** (3 grupos, piedad cada 10, técnicas
+  legendarias, máquina de cápsulas), **plantilla** (entrenar, Rayos, técnicas) y **Mi equipo** (también en el amistoso).
 
 ### No probado o pendiente
 - Mando: implementado, sin probar (no hay mando disponible).

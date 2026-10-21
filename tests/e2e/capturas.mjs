@@ -19,12 +19,24 @@ const shot = async name => { await page.waitForTimeout(450); await page.screensh
 const key = async (k, ms = 250) => { await page.keyboard.press(k); await page.waitForTimeout(ms); };
 await shot('titulo');
 await key('Enter', 400); await shot('menu');
-await key('Enter'); await shot('amistoso');
+const MENU = ['Modo roguelike', 'Partido amistoso', 'Gacha', 'Plantilla', 'Sala de música', 'Ajustes', 'Información'];
+const menuItem = async n => {   // vuelve al menú principal y pulsa la opción por su texto
+  for (let i = 0; i < 4 && !(await page.locator('#scrBot .bar').innerText()).includes('MENÚ PRINCIPAL'); i++) await key('Escape', 300);
+  await page.locator('#scrBot .btn', { hasText: MENU[n] }).first().click(); await page.waitForTimeout(400);
+};
+// orden del menú: 0 roguelike, 1 amistoso, 2 gacha, 3 plantilla, 4 música, 5 ajustes, 6 información
+await key('Enter'); await shot('roguelike');
+await key('Enter'); await shot('roguelike_preparacion');
+await key('Escape'); await key('Escape'); await page.waitForTimeout(200);
+await menuItem(1); await shot('amistoso');
 await key('ArrowUp'); await key('ArrowUp'); await key('ArrowUp'); await key('ArrowUp'); await key('ArrowUp');
 await key('Enter'); await key('ArrowDown'); await key('ArrowDown'); await shot('selector');
 await key('Escape'); await key('ArrowDown'); await key('Enter'); await shot('alineacion');
-await key('Escape'); await key('Escape'); await key('ArrowDown'); await key('Enter', 500); await shot('musica');
-await key('Escape'); await key('ArrowDown'); await key('Enter'); await shot('ajustes');
-await key('Escape'); await key('ArrowDown'); await key('Enter'); await shot('informacion');
+await key('Escape'); await key('Escape');
+await menuItem(2); await shot('gacha');
+await key('Escape'); await menuItem(3); await shot('plantilla');
+await key('Escape'); await menuItem(4); await shot('musica');
+await key('Escape'); await menuItem(5); await shot('ajustes');
+await key('Escape'); await menuItem(6); await shot('informacion');
 await browser.close(); srv.server.close();
 console.log('Capturas en', OUT);

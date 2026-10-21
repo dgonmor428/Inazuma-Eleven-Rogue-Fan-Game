@@ -52,13 +52,13 @@ export const Gacha = {
     wrapText(g, B.desc, 56, 36, W - 66, 11, { color: '#f4f8ff', outline: null });
     text(g, 'Legendarios', 10, 72, { color: '#ffb44a' });
     bannerLegends(B.id).slice(0, 7).forEach((p, i) => { face(g, collRef(p), 10 + i * 34, 78, 30); });
-    text(g, 'Probabilidades', 10, 126, { color: '#ffb44a' });
-    let x = 10;
-    for (const t of ['comun', 'rara', 'epica', 'legendaria']) {
-      rect(g, x, 131, 8, 8, '#101010'); rect(g, x + 1, 132, 6, 6, RAR_HEX[t]);
-      x += 11 + text(g, `${RARITY[t].label} ${RARITY[t].rate}%`, x + 11, 139, { outline: null }) + 8;
-    }
-    wrapText(g, 'En el tramo legendario, la mitad de las veces sale una técnica legendaria. Los repetidos suben una estrella; con 5, dan monedas.', 10, 154, W - 20, 11, { color: '#bdf6ff', outline: null });
+    text(g, 'Probabilidades', 10, 124, { color: '#ffb44a' });
+    ['comun', 'rara', 'epica', 'legendaria'].forEach((t, i) => {
+      const x = 10 + (i % 2) * 116, y = 129 + Math.floor(i / 2) * 12;
+      rect(g, x, y, 8, 8, '#101010'); rect(g, x + 1, y + 1, 6, 6, RAR_HEX[t]);
+      text(g, `${RARITY[t].label} ${RARITY[t].rate}%`, x + 11, y + 8, { outline: null });
+    });
+    wrapText(g, 'Legendario: la mitad de las veces, una técnica legendaria. Repetidos: +1 estrella (con 5, monedas).', 10, 165, W - 20, 11, { color: '#bdf6ff', outline: null });
   },
 };
 

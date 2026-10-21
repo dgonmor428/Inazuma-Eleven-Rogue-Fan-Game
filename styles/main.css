@@ -28,7 +28,8 @@ button { font: inherit; color: inherit; }
 #ds.vert { flex-direction: column; }
 #ds .hinge { flex: 0 0 4px; background: #11131b; border-radius: 2px; }
 .scr { position: relative; width: 256px; height: 192px; flex: 0 0 auto; overflow: hidden; background: #000; box-shadow: 0 0 0 1px #000; }
-.scr canvas { position: absolute; inset: 0; width: 256px; height: 192px; image-rendering: pixelated; image-rendering: crisp-edges; }
+.scr > canvas { position: absolute; inset: 0; width: 256px; height: 192px; image-rendering: pixelated; image-rendering: crisp-edges; }
+.ui canvas { image-rendering: pixelated; }
 .scr .ui { position: absolute; inset: 0; overflow: hidden; }
 .scr .ui:empty { pointer-events: none; }
 #scrBot { cursor: default; }

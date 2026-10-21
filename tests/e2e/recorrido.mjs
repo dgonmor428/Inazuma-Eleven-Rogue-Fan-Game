@@ -106,7 +106,7 @@ test('guardado dañado: una sola copia y aviso inmediato', async () => {
   const p = await newPage();
   await p.evaluate(() => { localStorage.clear(); localStorage.setItem('ie3ds.perfil', '{roto'); });
   await p.reload(); await p.waitForFunction(() => document.getElementById('boot').hidden);
-  await key(p, 'Enter', 500); await key(p, 'ArrowDown', 100); await key(p, 'Enter', 1500);   // título → menú → amistoso (lee el perfil)
+  await key(p, 'Enter', 800);   // título → menú (el menú ya lee el perfil para enseñar los tickets)
   const r = await p.evaluate(() => ({ copias: Object.keys(localStorage).filter(k => k.includes('danado')).map(k => localStorage.getItem(k)), perfil: localStorage.getItem('ie3ds.perfil') }));
   assert.deepEqual(r.copias, ['{roto']);                       // el dato original se conserva, una sola vez
   assert.notEqual(r.perfil, '{roto');                          // y la clave queda reparada
@@ -114,8 +114,9 @@ test('guardado dañado: una sola copia y aviso inmediato', async () => {
   await p.screenshot({ path: join(OUT, 'guardado_danado.png') });
   await key(p, 'Enter', 300);
   assert.ok(!(await bot(p)).includes('datos guardados dañados'), 'el aviso no se cierra');
+  assert.ok((await bot(p)).includes('MENÚ PRINCIPAL'));
   await p.reload(); await p.waitForFunction(() => document.getElementById('boot').hidden);   // otra sesión: no se vuelve a copiar
-  await key(p, 'Enter', 500); await key(p, 'ArrowDown', 100); await key(p, 'Enter', 1000);
+  await key(p, 'Enter', 1000);
   assert.equal(await p.evaluate(() => Object.keys(localStorage).filter(k => k.includes('danado')).length), 1);
   await p.context().close();
 });
@@ -123,7 +124,8 @@ test('guardado dañado: una sola copia y aviso inmediato', async () => {
 test('audio: la memoria de pistas decodificadas está limitada', async () => {
   const p = await newPage();
   await key(p, 'Enter', 600);                  // título (desbloquea el audio)
-  await key(p, 'ArrowDown', 100); await key(p, 'ArrowDown', 100); await key(p, 'Enter', 500);   // Sala de música
+  for (let i = 0; i < 4; i++) await key(p, 'ArrowDown', 80);
+  await key(p, 'Enter', 500);   // Sala de música (quinta opción)
   for (let i = 0; i < 6; i++) { await key(p, 'ArrowDown', 80); await key(p, 'Enter', 1500); }
   const st = await p.evaluate(async () => { const s = document.querySelector('script[type=module]').getAttribute('src').replace('main.js', 'audio/sound.js'); return (await import('/' + s)).status(); });
   assert.equal(st.state, 'running');
@@ -179,6 +181,58 @@ test('modo roguelike: victoria, recompensa, derrota, guardar y continuar', async
   const prof = await p.evaluate(() => JSON.parse(localStorage.getItem('ie3ds.perfil')));
   assert.ok(prof.coins > 60 && prof.tickets >= 11, JSON.stringify({ c: prof.coins, t: prof.tickets }));
   assert.equal(prof.story.s1.best, 1);
+  await p.context().close();
+});
+
+test('gacha: tirada x10 con los tickets de inicio, cápsulas y colección', async () => {
+  const p = await newPage();
+  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForFunction(() => document.getElementById('boot').hidden);
+  await key(p, 'Enter', 500); await key(p, 'ArrowDown', 80); await key(p, 'ArrowDown', 80);
+  assert.ok((await bot(p)).includes('10 tickets'));
+  await key(p, 'Enter', 500);
+  assert.ok((await bot(p)).includes('GACHA'));
+  await p.waitForTimeout(300); await p.screenshot({ path: join(OUT, 'gacha.png') });
+  await key(p, 'ArrowRight', 100); await key(p, 'Enter', 600);          // Tirar x10
+  await p.screenshot({ path: join(OUT, 'gacha_maquina.png') });
+  await key(p, 'Enter', 1400);                                           // girar la manivela
+  assert.equal(await p.evaluate(() => document.querySelectorAll('#scrBot .btn.cap').length), 10);
+  await key(p, 'Escape', 200);                                           // abrir todas
+  await p.waitForFunction(() => document.querySelector('#scrBot .ui').innerText.includes('Continuar'), null, { timeout: 20000 });
+  await p.waitForTimeout(200); await p.screenshot({ path: join(OUT, 'gacha_capsulas.png') });
+  const P = await p.evaluate(() => JSON.parse(localStorage.getItem('ie3ds.perfil')));
+  assert.equal(P.tickets, 0); assert.equal(P.pulls, 10);
+  const stars = Object.values(P.coll).reduce((a, o) => a + o.stars, 0) + Object.keys(P.techs).length;
+  assert.ok(Object.keys(P.coll).length >= 13 && stars > 13 || P.coins > 60, 'la tirada no cambió la colección');
+  await key(p, 'Escape', 500);
+  assert.ok((await bot(p)).includes('GACHA'));
+  await p.context().close();
+});
+
+test('plantilla: ficha, entrenamiento con monedas y técnicas', async () => {
+  const p = await newPage();
+  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForFunction(() => document.getElementById('boot').hidden);
+  await key(p, 'Enter', 500); for (let i = 0; i < 3; i++) await key(p, 'ArrowDown', 80);
+  await key(p, 'Enter', 500);
+  assert.ok((await bot(p)).includes('PLANTILLA'));
+  await p.waitForTimeout(300); await p.screenshot({ path: join(OUT, 'plantilla.png') });
+  await key(p, 'Enter', 500);                                            // primer jugador (legendario: Mark/Axel/Jude)
+  const id = await p.evaluate(() => { const P = JSON.parse(localStorage.getItem('ie3ds.perfil') || '{}'); return P; });
+  void id;
+  assert.ok((await bot(p)).includes('Entrenar'));
+  await p.screenshot({ path: join(OUT, 'plantilla_ficha.png') });
+  await key(p, 'Escape', 400); for (let i = 0; i < 4; i++) await key(p, 'ArrowDown', 80);   // un jugador no legendario
+  await key(p, 'Enter', 500);
+  const before = await p.evaluate(() => JSON.parse(localStorage.getItem('ie3ds.perfil') || '{}').coins ?? 60);
+  await key(p, 'Enter', 400);                                            // Entrenar Tiro
+  const P = await p.evaluate(() => JSON.parse(localStorage.getItem('ie3ds.perfil')));
+  assert.equal(P.coins, before - 15);
+  assert.ok(Object.values(P.coll).some(o => o.up && o.up.tiro === 1));
+  // técnicas: abrir el hueco 1 y volver
+  for (let i = 0; i < 7; i++) await key(p, 'ArrowDown', 60);
+  await key(p, 'Enter', 400);
+  assert.ok((await bot(p)).includes('TÉCNICA 1'));
+  await p.screenshot({ path: join(OUT, 'plantilla_tecnica.png') });
+  await key(p, 'Escape', 300);
   await p.context().close();
 });
 
