@@ -109,9 +109,21 @@ Comprueban ventanas de varios tamaños, un partido completo con fotogramas reale
 revancha, pausa automática, abandono), el guardado dañado, el límite de memoria del audio y que no haya
 errores de consola ni recursos que fallen. Otro navegador: variable `NAVEGADOR` con su ruta.
 
+## Documentación
+
+| Archivo | Para qué |
+|---|---|
+| `PROGRESO.md` | Estado real, decisiones y siguiente paso (leer primero al retomar) |
+| `INVENTARIO.md` | Qué hay en el ZIP de referencia y qué falta |
+| `AUDITORIA.md` | Diagnóstico técnico, opciones de publicación y riesgos |
+| `LICENCIAS.md` | Qué es propio, qué es de terceros y qué necesita permiso |
+| `DESPLIEGUE.md` | Cómo preparar y publicar una versión |
+| `RECUPERACION.md` | Cómo volver a una versión anterior o reconstruir el proyecto |
+| `CHANGELOG.md` | Cambios por versión |
+
 ## Qué es auténtico y qué no
 
-Ver `INVENTARIO.md` (recursos del ZIP) y `PROGRESO.md` (estado, decisiones y pendientes).
+Ver `INVENTARIO.md` (recursos del ZIP) y `LICENCIAS.md` (derechos).
 Resumen: sprites, retratos, escudos, fondos, fuente, música, nombres, estadísticas y técnicas vienen
 de los archivos de referencia. El césped, las porterías, el balón, el marcador, las partículas y **los
 efectos de sonido** se generan con código porque el ZIP no los incluye.

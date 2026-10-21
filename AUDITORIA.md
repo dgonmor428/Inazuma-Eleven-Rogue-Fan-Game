@@ -1,7 +1,14 @@
 # Auditoría técnica y de publicación (Fase 1)
 
-Fecha: 2026-10-21 · Versión auditada: la de la sesión 1 (sin número de versión todavía).
-Alcance: todo `game/`, los originales de `../_original/` y el ZIP. **No se ha modificado código** en esta fase.
+Fecha: 2026-10-21 · Versión auditada: la de la sesión 1 (etiquetada después como `v0.1.0`).
+Alcance: todo `game/`, los originales de `../_original/` y el ZIP. **No se modificó código** durante la auditoría.
+
+> **Estado posterior (misma fecha):** el usuario aprobó el plan. Corregidos P1–P10 en `v0.2.0`
+> (detalle en `CHANGELOG.md`); P11 resuelto con `tests/e2e/`; P12 (mando) sigue sin probar.
+> Decisiones: (a) el `index.html` de referencia **no es del usuario**, lo publicó otra persona → el código
+> adaptado de él necesita su permiso para publicarse (ver `LICENCIAS.md` §2); (b) plan aprobado;
+> (c) `playwright-core` aceptado como dependencia de desarrollo; (d) Git local creado; el usuario propuso
+> subirlo a GitHub (ver `PROGRESO.md` §0).
 
 > Aviso: lo relativo a derechos de autor y marcas es un análisis técnico y de riesgos, no asesoramiento
 > jurídico. Antes de publicar conviene consultar con un profesional de propiedad intelectual.

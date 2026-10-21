@@ -1,39 +1,42 @@
 # PROGRESO — punto de reanudación
 
-Última actualización: 2026-10-21 (sesión 2: Fase 1 del plan de estabilización terminada; **esperando la
-aprobación del usuario** antes de corregir o refactorizar). Diagnóstico completo en `AUDITORIA.md`.
+Última actualización: 2026-10-21 (sesión 2: fases 1–5 del plan de estabilización hechas; versión `v0.2.0`;
+subida a GitHub pendiente de decisión del usuario). Diagnóstico en `AUDITORIA.md`.
 
 ## 0. Estado actual (sesión 2) — leer primero
 
-- Nuevo encargo del usuario (2026-10-21): actuar como arquitecto/responsable técnico; **conservar** lo hecho,
-  estabilizar, preparar una publicación responsable y evaluar con honestidad los riesgos de derechos. Fases:
-  1 auditoría + copia + diagnóstico → 2 correcciones → 3 pruebas → 4 producción → 5 documentación de
-  publicación → 6 funciones nuevas. Tras cada fase: pruebas, archivos cambiados, estado, actualizar este archivo
-  y dejar una versión recuperable. **No refactorizar a lo grande sin aprobación. No empezar de cero.**
-- **Fase 1 hecha**: copia verificada en `../backups/2026-10-21_fase1/` (ZIP 79,9 MB, 506 archivos, re-extraída
-  con 0 diferencias, `SHA256SUMS.txt`); pruebas y medidas registradas en `AUDITORIA.md` §2.
-- **Archivos creados en la sesión 2**: `game/AUDITORIA.md`, `backups/2026-10-21_fase1/*`. El código **no** se ha
-  modificado. En el navegador integrado se restauraron los datos de prueba (`ie3ds.equipo` borrado, ajustes por defecto).
-- **Problema «pantalla negra tras Revancha»: resuelto como NO-fallo**: el panel integrado estaba oculto y la página
-  recibía ~1 fotograma/s. Con Brave (fotogramas reales) la revancha funciona.
-- **Fallos reales encontrados** (detalle y arreglo propuesto en `AUDITORIA.md` §4): P1 copias de guardado dañado en
-  cada fotograma (437 en 3 s), P2 aviso tardío, P3 audio decodificado nunca liberado (~1,6 GB si se escuchan las
-  56 pistas), P4 hojas de sprites sin liberar, P5 sin versión/control de caché, P6–P10 menores.
-- **Pruebas con fotogramas reales**: el usuario ofreció Brave. `playwright-core@1.48.2` instalado SOLO en la carpeta
-  temporal de la sesión (no en el proyecto); scripts `e2e.mjs` y `danado.mjs` allí. Si se pierden, reescribirlos:
-  lanzan `C:/Program Files/BraveSoftware/Brave-Browser/Application/brave.exe` con `chromium.launch({ executablePath, headless: true })`.
-  Playwright MCP no sirve aquí (pide instalar Chrome).
-- **Siguiente paso exacto**: esperar la respuesta del usuario a las 4 decisiones de `AUDITORIA.md` §8
-  ((a) autoría del `index.html` original, (b) aprobación del plan, (c) `playwright-core` como dependencia de
-  desarrollo, (d) Git local). Con la aprobación: Fase 2 empezando por P1+P2 (`src/core/storage.js`,
-  `src/scenes/friendly.js` `myTeam()` con caché), luego P3 (`src/audio/sound.js` caché limitada), P4
-  (`src/gfx/assets.js`), P6–P10; añadir prueba de guardado dañado; nueva copia de seguridad al cerrar la fase.
-- Las secciones 1–12 siguientes describen la sesión 1 y siguen siendo válidas salvo lo indicado aquí.
-Raíz del proyecto nuevo: `C:\Users\david\Downloads\Inazuma RogueLike\game\`
-(en la carpeta de arriba hay un `PROGRESO.md` corto que apunta a este archivo).
-**No es un repositorio Git**: no hay commits; todo lo descrito está guardado en disco.
+**Versión estable actual: `v0.2.0`** (etiqueta Git en `game/`). Todo lo de abajo está verificado salvo donde se indica.
 
----
+- **Encargo vigente (2026-10-21):** actuar como arquitecto/responsable técnico; conservar lo hecho, estabilizar,
+  preparar una publicación responsable y evaluar con honestidad los riesgos de derechos. Fases 1–6 con pruebas,
+  resumen, `PROGRESO.md` actualizado y versión recuperable al final de cada una. No refactorizar a lo grande sin
+  aprobación; no empezar de cero.
+- **Decisiones del usuario:** el `index.html` de referencia **no es suyo** (lo publicó otro usuario); plan aprobado;
+  `playwright-core` aceptado (solo desarrollo); Git aprobado; propuso subir a
+  `https://github.com/Smaricraft/Inazuma-Eleven-Rogue-Fan-Game.git`; pidió **cambiar el puerto** (usa el 8080 para PHP)
+  → ahora 3080.
+- **Fases hechas:** 1 auditoría + copia (`AUDITORIA.md`, `../backups/2026-10-21_fase1/`); 2 correcciones P1–P10;
+  3 pruebas (unitarias + E2E en Brave); 4 build de producción (`tools/build.mjs`, `dist/`, `releases/`);
+  5 documentación (`LICENCIAS.md`, `DESPLIEGUE.md`, `RECUPERACION.md`, `CHANGELOG.md`). Copia final en
+  `../backups/2026-10-21_v0.2.0/`.
+- **Git (`game/`):** rama `main`, commits por fase, etiquetas `v0.1.0` (estado auditado) y `v0.2.0`.
+  Los recursos de terceros (`assets/`, `data/game.json`) **no** están en Git: se importan con
+  `node tools/importar-recursos.mjs [carpeta]` y se verifican contra `data/manifest.json`.
+- **GitHub: NO subido.** El repositorio `Smaricraft/Inazuma-Eleven-Rogue-Fan-Game` es **público** y está vacío; la
+  cuenta con sesión en este equipo (`dgonmor428`) **no tiene permiso de escritura** (comprobado con `gh api`).
+  Además, subirlo publicaría el código adaptado del HTML de otro usuario (sin licencia conocida) y el correo de
+  los commits (`dgonmor428@g.educaand.es`). Pendiente de que el usuario decida (pregunta hecha al final de la sesión 2).
+- **Pruebas (última ejecución):** `node --test` 7/7; `npm run test:e2e` 5/5 y `npm run test:e2e:dist` 5/5 en Brave
+  (`C:/Program Files/BraveSoftware/Brave-Browser/Application/brave.exe`). 1 fallo intermitente en 13 ejecuciones
+  de la E2E de desarrollo antes de hacer determinista el tiro; después, 12/12 sin fallos.
+- **Pendiente:** P12 (mando) sin probar por falta de hardware; que el usuario escuche el audio de verdad (solo se ha
+  medido la señal); efectos de sonido auténticos (no existen en el ZIP); licencia propia del código (sin elegir);
+  permiso del autor del HTML de referencia.
+- **Siguiente paso exacto:** según la respuesta del usuario sobre GitHub: (1) si da acceso de escritura y acepta los
+  riesgos → `git remote add origin …`, revisar el correo de los commits, `git push -u origin main --tags`;
+  (2) si no → seguir en local. Después, Fase 6 (funciones nuevas) solo con su aprobación: modo roguelike (plan en §9),
+  duelos estilo DS.
+- Las secciones 1–12 describen la sesión 1; lo que contradiga a esta sección está superado.
 
 ## 1. Objetivo general
 
@@ -221,6 +224,20 @@ clics reales en el campo, cuando apareció el problema de la pantalla negra (§5
 
 ## 10. Comandos para volver a arrancar
 
+(Actualizado en la sesión 2: puerto 3080; ver también `README.md` y `DESPLIEGUE.md`.)
+
+```bash
+cd "C:/Users/david/Downloads/Inazuma RogueLike/game"
+node tools/importar-recursos.mjs      # solo si faltan assets/ o data/game.json (p. ej. tras clonar)
+node server.js                        # http://localhost:3080 (o el siguiente puerto libre)
+node --test                           # pruebas unitarias
+npm install && npm run test:e2e       # pruebas en navegador (Brave/Chrome/Edge)
+npm run build && npm run test:e2e:dist   # build de producción y sus pruebas
+npm run release                       # releases/inazuma-<versión>.zip + .sha256
+```
+
+Comandos de la sesión 1 (válidos):
+
 ```bash
 cd "C:/Users/david/Downloads/Inazuma RogueLike/game"
 node server.js 3080
@@ -259,7 +276,11 @@ dentro de `game`. Pruebas: `node --test` (dentro de `game`). Reextraer datos: `n
 - `node --test` 3/3 OK; `node --check` OK; auditoría de rutas OK (0 rotas); 5 importaciones sin usar.
 - Pruebas E2E con Brave (sin interfaz) y con el panel integrado: ver `AUDITORIA.md` §2.
 - Diagnóstico, opciones de publicación e inventario de derechos en `AUDITORIA.md`.
-- Sin cambios en el código. Esperando aprobación.
+- Sin cambios en el código hasta la aprobación.
+- Aprobación recibida: puerto 3080; Git local (`v0.1.0`); Fase 2 (P1–P10) con pruebas nuevas; Fase 3 (E2E en
+  Brave guardadas en `tests/e2e/`); Fase 4 (build versionado, probado también desde subcarpeta); Fase 5
+  (documentación); `v0.2.0` etiquetada; release y copia de seguridad final verificadas.
+- GitHub no subido: sin permiso de escritura con la cuenta disponible; decisión pendiente del usuario.
 
 ---
 
