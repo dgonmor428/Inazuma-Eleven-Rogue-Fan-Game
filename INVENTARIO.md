@@ -1,6 +1,6 @@
 # Inventario de recursos (Fase 1)
 
-Fecha: 2026-10-20 · Fuente: `C:\Users\david\Downloads\inazuma_rogue_completo.zip`
+Fecha: 2026-10-20 · Fuente: `inazuma_rogue_completo.zip` (proporcionado por el responsable del proyecto)
 (SHA-256 `07d36501…9acf4f`, 85,9 MB descomprimido, 471 entradas).
 
 El ZIP se ha descomprimido **sin modificar** en `../_original/`. El proyecto nuevo (`game/`) trabaja

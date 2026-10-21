@@ -29,8 +29,13 @@ cubrir lo que es propio (ver sección 2).
 ## 2. Código adaptado del HTML de referencia — autorización pendiente
 
 El `index.html` del ZIP («Inazuma Rogue (Copy)», v0.26.0) **no es del responsable de este proyecto**:
-lo publicó otro usuario. El archivo no indica autor ni licencia. Que algo esté publicado **no** significa
-que se pueda copiar o redistribuir.
+lo publicó otro usuario. Según el responsable, ese código se publicó como **código abierto**, y aun así pedirá
+permiso a su autor antes de hacer público este repositorio.
+
+Queda por anotar aquí **qué licencia exacta** tiene y **dónde se publicó**, porque de eso dependen las
+obligaciones: casi todas las licencias abiertas exigen conservar el aviso de autoría y el texto de la licencia,
+y algunas (p. ej. GPL) obligarían a publicar este proyecto con la misma licencia. El archivo del ZIP no incluye
+ni autor ni licencia.
 
 Partes de este proyecto que derivan directamente de ese código:
 
