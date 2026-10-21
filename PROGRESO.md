@@ -1,7 +1,7 @@
 # PROGRESO — punto de reanudación
 
 Última actualización: 2026-10-21 (sesión 2: fases 1–5 del plan de estabilización hechas; versión `v0.2.0`;
-subida a GitHub pendiente de decisión del usuario). Diagnóstico en `AUDITORIA.md`.
+código en GitHub, repositorio privado `dgonmor428/Inazuma-Eleven-Rogue-Fan-Game`). Diagnóstico en `AUDITORIA.md`.
 
 ## 0. Estado actual (sesión 2) — leer primero
 
@@ -22,24 +22,23 @@ subida a GitHub pendiente de decisión del usuario). Diagnóstico en `AUDITORIA.
 - **Git (`game/`):** rama `main`, commits por fase, etiquetas `v0.1.0` (estado auditado) y `v0.2.0`.
   Los recursos de terceros (`assets/`, `data/game.json`) **no** están en Git: se importan con
   `node tools/importar-recursos.mjs [carpeta]` y se verifican contra `data/manifest.json`.
-- **GitHub: NO subido.** El repositorio `Smaricraft/Inazuma-Eleven-Rogue-Fan-Game` es **público** y está vacío; la
-  cuenta con sesión en este equipo (`dgonmor428`) **no tiene permiso de escritura** (comprobado con `gh api`).
-  Además, subirlo publicaría el código adaptado del HTML de otro usuario (sin licencia conocida) y el correo de
-  los commits (`dgonmor428@g.educaand.es`). Pendiente de que el usuario decida (pregunta hecha al final de la sesión 2).
+- **GitHub:** primero se propuso `Smaricraft/Inazuma-Eleven-Rogue-Fan-Game` (público, sin permiso de escritura para
+  `dgonmor428`); finalmente el usuario pidió crear el repositorio en `dgonmor428` → ver el punto «GitHub» más abajo.
 - **Pruebas (última ejecución):** `node --test` 7/7; `npm run test:e2e` 5/5 y `npm run test:e2e:dist` 5/5 en Brave
   (`C:/Program Files/BraveSoftware/Brave-Browser/Application/brave.exe`). 1 fallo intermitente en 13 ejecuciones
   de la E2E de desarrollo antes de hacer determinista el tiro; después, 12/12 sin fallos.
 - **Pendiente:** P12 (mando) sin probar por falta de hardware; que el usuario escuche el audio de verdad (solo se ha
   medido la señal); efectos de sonido auténticos (no existen en el ZIP); licencia propia del código (sin elegir);
   permiso del autor del HTML de referencia.
-- **Decisión del usuario sobre GitHub (2026-10-21):** repositorio **privado** y subir código + documentación (sin
-  recursos de terceros, que ya están fuera de Git); **mantener** el correo `dgonmor428@g.educaand.es` en los commits.
-  Remoto `origin` ya configurado: `https://github.com/Smaricraft/Inazuma-Eleven-Rogue-Fan-Game.git`.
-- **Siguiente paso exacto:** cuando el usuario confirme que (1) puso el repositorio en privado y (2) dio acceso de
-  escritura a `dgonmor428` (y se aceptó la invitación), comprobar con
-  `gh api repos/Smaricraft/Inazuma-Eleven-Rogue-Fan-Game --jq '{private, permissions}'` que `private` es `true` y
-  `push` es `true`; **solo entonces** `git push -u origin main --tags` desde `game/`. Si sigue público, NO subir.
-  Después, Fase 6 (funciones nuevas) solo con su aprobación: modo roguelike (plan en §9), duelos estilo DS.
+- **GitHub (2026-10-21):** a petición del usuario se creó **`https://github.com/dgonmor428/Inazuma-Eleven-Rogue-Fan-Game`
+  (PRIVADO)** con `gh` y se subieron `main` y las etiquetas `v0.1.0` y `v0.2.0` (52 archivos; comprobado que el commit
+  remoto coincide con el local y que no hay recursos de terceros). `origin` apunta ahí. El usuario lo transferirá
+  después a otra cuenta (p. ej. Smaricraft); tras la transferencia, actualizar `origin` con
+  `git remote set-url origin <nueva URL>`. Se mantiene el correo `dgonmor428@g.educaand.es` en los commits (decisión
+  del usuario). Hacerlo público solo cuando haya permiso del autor del HTML de referencia (`LICENCIAS.md` §2) y tras
+  revisar rutas locales/datos personales en `PROGRESO.md`.
+- **Siguiente paso exacto:** subir cada commit nuevo con `git push` (y `git push --tags` al etiquetar). Fase 6
+  (funciones nuevas) solo con aprobación del usuario: modo roguelike (plan en §9), duelos estilo DS.
 - Las secciones 1–12 describen la sesión 1; lo que contradiga a esta sección está superado.
 
 ## 1. Objetivo general
@@ -284,7 +283,7 @@ dentro de `game`. Pruebas: `node --test` (dentro de `game`). Reextraer datos: `n
 - Aprobación recibida: puerto 3080; Git local (`v0.1.0`); Fase 2 (P1–P10) con pruebas nuevas; Fase 3 (E2E en
   Brave guardadas en `tests/e2e/`); Fase 4 (build versionado, probado también desde subcarpeta); Fase 5
   (documentación); `v0.2.0` etiquetada; release y copia de seguridad final verificadas.
-- GitHub no subido: sin permiso de escritura con la cuenta disponible; decisión pendiente del usuario.
+- GitHub: repositorio privado creado en `dgonmor428` y código subido (ver §0).
 - El ZIP de versión se genera ahora con zlib de Node (el `tar` de Git Bash no crea ZIP en Windows); la etiqueta
   local `v0.2.0` se movió a ese commit (`5a2c7f1`) antes de publicar nada. Paquete `releases/inazuma-0.2.0.zip`
   (sha256 `72b5169a…`) comprobado: descomprimido en otra carpeta pasa la E2E 5/5. Copia final:
