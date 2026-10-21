@@ -48,7 +48,35 @@ Todas las rutas son relativas: funciona en la raíz de un dominio o en una subca
 node server.js --dir dist --abrir
 ```
 
-## 4. Hosting estático (opciones)
+## 4. Publicación actual: Vercel
+
+El juego está publicado en **https://inazuma-eleven-rogue.vercel.app** (proyecto `inazuma-eleven-rogue` de la
+cuenta del responsable). Se despliega el build `dist/` directamente desde la CLI de Vercel, no el repositorio
+(los recursos no están en Git).
+
+Actualizar la web con una versión nueva (tras los pasos de la sección 1):
+
+```bash
+npm run publicar        # build + vercel deploy --prod desde dist/
+```
+
+La primera vez en un equipo hay que iniciar sesión (`npx vercel login`, autorización en el navegador) y vincular
+el proyecto: `cd dist` y `npx vercel link --yes --project inazuma-eleven-rogue`. El build conserva ese enlace
+(`dist/.vercel`) y genera `dist/.vercelignore`, que impide publicar `.env*` (`vercel link` crea un `.env.local`
+con un token) y el propio enlace. Comprobación tras publicar:
+
+```bash
+set E2E_URL=https://inazuma-eleven-rogue.vercel.app
+node --test tests/e2e/recorrido.mjs
+```
+
+(En Git Bash o Linux: `E2E_URL=https://inazuma-eleven-rogue.vercel.app node --test tests/e2e/recorrido.mjs`.)
+
+Volver a la versión anterior publicada: en el panel de Vercel (Deployments → la anterior → «Promote to
+Production») o con `npx vercel rollback` desde `dist/`.
+
+## 5. Otros hostings estáticos
+
 
 Cualquier hosting de archivos estáticos sirve; no hace falta servidor propio. Tamaño: ~86 MB y ~500 archivos,
 pero cada jugador solo descarga lo que usa.
@@ -62,7 +90,7 @@ pero cada jugador solo descarga lo que usa.
 Cabeceras recomendadas si el hosting lo permite: `index.html` sin caché (`Cache-Control: no-cache`) y
 `v/*`, `assets/*` con caché larga (cambian de ruta en cada versión o nunca cambian).
 
-## 5. Repositorio de código
+## 6. Repositorio de código
 
 `git` guarda el código y la documentación; los recursos de terceros están en `.gitignore`. Subir el
 repositorio a un sitio **público** publica el código, incluido el adaptado del HTML de referencia

@@ -1,5 +1,10 @@
 # Inazuma Eleven · recreación para navegador
 
+## ▶ [Jugar ahora en el navegador](https://inazuma-eleven-rogue.vercel.app)
+
+**https://inazuma-eleven-rogue.vercel.app** — no hay que descargar ni instalar nada (navegador de PC; teclado,
+ratón o mando). El progreso se guarda en tu navegador.
+
 Recreación no oficial de Inazuma Eleven (Nintendo 3DS / DS) que se juega en un navegador de PC.
 Usa los sprites, retratos, escudos, fondos, fuente y música del ZIP de referencia
 (`inazuma_rogue_completo.zip`) y el catálogo de jugadores/técnicas/equipos del `index.html` original.

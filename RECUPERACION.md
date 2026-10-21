@@ -25,7 +25,8 @@ Para deshacer un commit concreto sin reescribir el historial: `git revert <commi
 
 ## Volver a publicar la versión anterior
 
-Sube de nuevo `releases/inazuma-<versión buena>.zip` (o la carpeta `dist/` generada desde esa etiqueta con
+En Vercel (publicación actual): panel del proyecto `inazuma-eleven-rogue` → Deployments → la versión buena →
+«Promote to Production», o `npx vercel rollback` desde `dist/`. En otro hosting: sube de nuevo `releases/inazuma-<versión buena>.zip` (o la carpeta `dist/` generada desde esa etiqueta con
 `npm run build`). Antes, comprueba su hash con el archivo `.sha256`.
 
 ## Reconstruir el proyecto desde cero

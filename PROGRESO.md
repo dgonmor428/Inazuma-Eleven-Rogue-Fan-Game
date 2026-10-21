@@ -99,6 +99,7 @@ node --test                                  # pruebas unitarias
 npm install && npm run test:e2e              # pruebas en navegador (Brave, Chrome o Edge)
 npm run build && npm run test:e2e:dist       # build de producción y sus pruebas
 npm run release                              # releases/inazuma-<versión>.zip + .sha256
+npm run publicar                             # build + publicar en Vercel (https://inazuma-eleven-rogue.vercel.app)
 git push && git push --tags                  # subir a GitHub
 ```
 
@@ -118,21 +119,22 @@ git push && git push --tags                  # subir a GitHub
 Ideas para seguir (sin empezar; pedir aprobación): equipos especiales, cadenas y modo infinito del HTML de
 referencia; filtros y búsqueda en la plantilla; duelos con comandos al estilo DS.
 
-**Siguiente paso:** la fase 7, si el responsable la confirma.
+**Fase 7 hecha (2026-10-21): publicado en Vercel → https://inazuma-eleven-rogue.vercel.app** (proyecto
+`inazuma-eleven-rogue`, cuenta del responsable; enlace «Jugar ahora» al principio del README). Se despliega `dist/`
+con `npm run publicar`; el build genera `vercel.json` (caché) y `.vercelignore` (nunca `.env*`). Verificado: las
+8 pruebas E2E pasan contra la web publicada; `.env.local` y la configuración devuelven 404. Detalles en
+`DESPLIEGUE.md` §4. Recordatorio: la web es pública y distribuye material de Inazuma Eleven (ver `LICENCIAS.md`);
+el responsable dijo que pediría permiso al autor del HTML antes de hacer público el repositorio.
 
-**Fase 7 (pedida por el responsable, después de la 6): publicar en la web** (Vercel o GitHub Pages) para jugar sin
-descargar nada. Puntos a resolver entonces: los recursos no están en Git, así que hay que desplegar el build `dist/`
-(no el repositorio tal cual); GitHub Pages en un repositorio privado necesita un plan de pago, y en uno público
-expone también los recursos; Vercel permite desplegar `dist/` desde su CLI con la cuenta del responsable (revisar
-sus límites de tamaño, ~86 MB). Publicar el build es distribuir material de Inazuma Eleven: riesgo de retirada
-(ver `LICENCIAS.md`), y el responsable quiere el permiso del autor del HTML antes.
+**Siguiente paso:** el que pida el responsable (ideas en el párrafo anterior).
 
 ## 8. Historial resumido
 
 - **Sesión 1 (2026-10-20):** inventario del ZIP, proyecto nuevo, núcleo, menús, amistoso, partido y resultado.
 - **Sesión 2 (2026-10-21):** auditoría (`AUDITORIA.md`) y copia; Git; correcciones P1–P10; pruebas E2E; build de
   producción; documentación de publicación; `v0.2.0`; repositorio privado en GitHub; puerto 3080. Fase 6:
-  roguelike, colección, gacha y plantilla → `v0.3.0` (copia en `../backups/2026-10-21_v0.3.0/`).
+  roguelike, colección, gacha y plantilla → `v0.3.0` (copia en `../backups/2026-10-21_v0.3.0/`). Fase 7: publicado
+  en Vercel.
 
 ## 9. Qué leer primero al volver
 

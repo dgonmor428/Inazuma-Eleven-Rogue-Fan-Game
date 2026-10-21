@@ -27,8 +27,9 @@ const errores = [], fallos = [];
 before(async () => {
   assert.ok(executablePath, 'No encuentro un navegador Chromium. Indica uno con la variable NAVEGADOR.');
   // E2E_DIR=dist prueba el build de producción en vez del código de desarrollo
-  srv = await start({ port: 0, dir: resolve(join(here, '..', '..'), process.env.E2E_DIR || '.'), quiet: true });
-  base = srv.url;
+  // E2E_URL=https://… prueba una versión publicada (sin servidor local)
+  if (process.env.E2E_URL) base = process.env.E2E_URL.replace(/\/?$/, '/');
+  else { srv = await start({ port: 0, dir: resolve(join(here, '..', '..'), process.env.E2E_DIR || '.'), quiet: true }); base = srv.url; }
   browser = await chromium.launch({ executablePath, headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
 });
 after(async () => { await browser?.close(); srv?.server.close(); });

@@ -12,7 +12,8 @@
     "test:e2e": "node --test tests/e2e/recorrido.mjs",
     "test:e2e:dist": "node --test tests/e2e/dist.mjs",
     "build": "node tools/build.mjs",
-    "release": "node tools/build.mjs --zip"
+    "release": "node tools/build.mjs --zip",
+    "publicar": "node tools/build.mjs && cd dist && npx --yes vercel deploy --prod --yes"
   },
   "devDependencies": {
     "playwright-core": "1.48.2"

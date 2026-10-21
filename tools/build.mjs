@@ -24,8 +24,12 @@ const sha = b => createHash('sha256').update(b).digest('hex');
 const walk = d => readdirSync(d).flatMap(f => statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]);
 const V = join(DIST, 'v', VERSION);
 
+// El enlace con el proyecto de Vercel (dist/.vercel) se conserva entre builds
+const vercelLink = join(DIST, '.vercel', 'project.json');
+const keepLink = existsSync(vercelLink) ? readFileSync(vercelLink) : null;
 rmSync(DIST, { recursive: true, force: true });
 mkdirSync(V, { recursive: true });
+if (keepLink) { mkdirSync(join(DIST, '.vercel'), { recursive: true }); writeFileSync(vercelLink, keepLink); }
 cpSync(join(ROOT, 'src'), join(V, 'src'), { recursive: true });
 mkdirSync(join(V, 'styles'), { recursive: true });
 // El CSS pasa a estar 3 niveles por debajo de dist/: se corrigen sus url() a los recursos
@@ -40,6 +44,19 @@ const swaps = [['href="styles/main.css"', `href="v/${VERSION}/styles/main.css"`]
 for (const [a, b] of swaps) { if (!html.includes(a)) throw new Error('index.html no contiene ' + a); html = html.replace(a, b); }
 writeFileSync(join(DIST, 'index.html'), html);
 
+// Vercel: index.html sin caché; el código versionado y los recursos, con caché larga
+writeFileSync(join(DIST, 'vercel.json'), JSON.stringify({
+  headers: [
+    { source: '/', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
+    { source: '/index.html', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
+    { source: '/v/(.*)', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+    { source: '/assets/(.*)', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }] },
+  ],
+}, null, 1));
+
+// Nunca se publican archivos de entorno ni el enlace local (vercel link crea .env.local con un token)
+writeFileSync(join(DIST, '.vercelignore'), ['.env*', '.gitignore', '.vercel', ''].join('\n'));
+
 writeFileSync(join(DIST, 'AVISO.txt'), `Inazuma Eleven - recreación para navegador (versión ${VERSION})
 
 Proyecto de fans, gratuito, no oficial y sin relación con LEVEL-5 ni con Nintendo.
@@ -50,7 +67,7 @@ algún contenido, contacta con el responsable de la publicación.
 `);
 
 // Comprobaciones del build: imports relativos y rutas de recursos de todo el código copiado
-const files = walk(DIST);
+const files = walk(DIST).filter(f => !f.includes(sep + '.vercel' + sep));
 const problems = [];
 for (const f of files.filter(f => f.endsWith('.js'))) {
   const t = readFileSync(f, 'utf8');
@@ -99,7 +116,7 @@ function writeZip(zipPath, baseDir, list) {
 if (process.argv.includes('--zip')) {
   const REL = join(ROOT, 'releases'); mkdirSync(REL, { recursive: true });
   const zip = join(REL, `inazuma-${VERSION}.zip`);
-  writeZip(zip, DIST, walk(DIST).sort());
+  writeZip(zip, DIST, walk(DIST).filter(f => !f.includes(sep + '.vercel' + sep)).sort());
   const h = sha(readFileSync(zip));
   writeFileSync(zip + '.sha256', `${h}  inazuma-${VERSION}.zip
 `);
