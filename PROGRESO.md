@@ -64,7 +64,9 @@ src/data/catalog.js             acceso a data/game.json
 src/gfx/                        imágenes, recoloreado de equipación, dibujo en píxeles, paleta
 src/audio/sound.js              música (MP3 del ZIP) y efectos sintetizados
 src/match/                      motor (engine), equipos, campo, dibujo, marcador
-src/scenes/                     título, menú, amistoso, partido, resultado, música, ajustes, información
+src/game/                       perfil (colección), gacha y modo roguelike (lógica sin interfaz)
+src/scenes/                     título, menú, roguelike, amistoso, gacha, plantilla, alineación, partido, resultado,
+                                música, ajustes, información
 src/ui/                         componentes de menú y fichas
 tests/                          pruebas unitarias (node --test) y E2E en navegador (tests/e2e/)
 tools/                          importar recursos, extraer datos, build
@@ -100,30 +102,23 @@ npm run release                              # releases/inazuma-<versión>.zip +
 git push && git push --tags                  # subir a GitHub
 ```
 
-## 6. Últimas pruebas (v0.2.0)
+## 6. Últimas pruebas (v0.3.0)
 
 | Prueba | Resultado |
 |---|---|
-| `node --test` (motor 3 + guardado 4) | 7/7 |
-| `npm run test:e2e` (Brave) | 5/5 (1 fallo intermitente en 13 ejecuciones antes de fijar el tiro; luego 12/12) |
-| `npm run test:e2e:dist` | 5/5 |
-| E2E contra el ZIP de versión descomprimido en otra carpeta | 5/5 |
-| Build servido desde una subcarpeta | sin errores |
-| Copia de seguridad `../backups/2026-10-21_v0.2.0/` re-extraída | 0 diferencias |
+| `node --test` (motor 3 + guardado 4 + progresión 7) | 14/14 |
+| `npm run test:e2e` (Brave): ventanas, partido, guardado dañado, audio, roguelike, gacha, plantilla, consola | 8/8 |
+| `npm run test:e2e:dist` (build de producción) | 8/8 |
+| Revisión visual de todas las pantallas (`node tests/e2e/capturas.mjs`) | correcta tras arreglar retratos y textos |
+| Paquete `releases/inazuma-0.3.0.zip` | generado (sha256 `fce010b2…`) |
 
 ## 7. Trabajo en curso y siguiente paso
 
-**En curso (Fase 6, aprobada por el responsable): gacha y modo roguelike**, basados en los sistemas del HTML de
-referencia (perfil con colección, gacha por grupos con piedad cada 10 tiradas, entrenamiento, recorrido por etapas
-con vidas y recompensas), adaptados a las dos pantallas.
+**Fase 6 terminada (v0.3.0):** modo roguelike, colección, gacha, plantilla y Mi equipo, con pruebas unitarias y E2E.
+Ideas para seguir (sin empezar; pedir aprobación): equipos especiales, cadenas y modo infinito del HTML de
+referencia; filtros y búsqueda en la plantilla; duelos con comandos al estilo DS.
 
-Plan de la fase 6:
-1. `src/game/profile.js`: perfil persistente (colección con estrellas y entrenamiento, monedas, tickets, Rayos,
-   progreso de etapas). Colección inicial: la plantilla del Raimon del IE1.
-2. `src/game/gacha.js` + escenas de gacha (grupos Héroes/Rivales/Villanos, ×1/×10, cápsulas).
-3. Plantilla: lista de la colección, ficha, entrenar, Rayos, técnicas equipadas; «Mi equipo» con jugadores de la colección.
-4. `src/game/run.js` + escenas del roguelike (etapas, dificultad, mapa, partido, recompensas, final; guardado y «Continuar»).
-5. Pruebas unitarias y E2E de cada parte; documentación; versión `v0.3.0`.
+**Siguiente paso:** la fase 7, si el responsable la confirma.
 
 **Fase 7 (pedida por el responsable, después de la 6): publicar en la web** (Vercel o GitHub Pages) para jugar sin
 descargar nada. Puntos a resolver entonces: los recursos no están en Git, así que hay que desplegar el build `dist/`
@@ -136,7 +131,8 @@ sus límites de tamaño, ~86 MB). Publicar el build es distribuir material de In
 
 - **Sesión 1 (2026-10-20):** inventario del ZIP, proyecto nuevo, núcleo, menús, amistoso, partido y resultado.
 - **Sesión 2 (2026-10-21):** auditoría (`AUDITORIA.md`) y copia; Git; correcciones P1–P10; pruebas E2E; build de
-  producción; documentación de publicación; `v0.2.0`; repositorio privado en GitHub; puerto 3080. Inicio de la fase 6.
+  producción; documentación de publicación; `v0.2.0`; repositorio privado en GitHub; puerto 3080. Fase 6:
+  roguelike, colección, gacha y plantilla → `v0.3.0` (copia en `../backups/2026-10-21_v0.3.0/`).
 
 ## 9. Qué leer primero al volver
 
