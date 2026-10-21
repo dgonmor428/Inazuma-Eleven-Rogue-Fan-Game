@@ -171,6 +171,8 @@ const FX = {
   ok: () => { tone('square', 880, 880, 0.04, 0.1); tone('square', 1320, 1320, 0.06, 0.1, 0.045); },
   back: () => tone('square', 660, 440, 0.07, 0.1),
   buzz: () => tone('square', 140, 120, 0.12, 0.12),
+  reveal: () => { tone('triangle', 520, 1040, 0.25, 0.25); tone('sine', 780, 1560, 0.3, 0.15, 0.05); },
+  coin: () => { tone('square', 1320, 1320, 0.05, 0.08); tone('square', 1760, 1760, 0.08, 0.08, 0.05); },
 };
 export function sfx(name) {
   if (!ctx || settings.sfxVol <= 0) return;

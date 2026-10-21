@@ -100,3 +100,16 @@ export function bigText(g, str, x, y, { color = '#ffffff', outline = '#101010', 
   g.fillStyle = color; g.fillText(str, x0, y0);
   return w;
 }
+
+// Parte un texto en líneas que quepan en w píxeles y las dibuja; devuelve la y siguiente
+export function wrapText(g, str, x, y, w, lineH = 12, opts = {}) {
+  const words = String(str).split(' ');
+  let line = '';
+  for (const word of words) {
+    const t = line ? line + ' ' + word : word;
+    if (line && textWidth(g, t) > w) { text(g, line, x, y, opts); y += lineH; line = word; }
+    else line = t;
+  }
+  if (line) { text(g, line, x, y, opts); y += lineH; }
+  return y;
+}

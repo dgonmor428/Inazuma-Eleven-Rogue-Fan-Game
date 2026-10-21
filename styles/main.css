@@ -96,3 +96,35 @@ img, .pix { image-rendering: pixelated; }
 .modal { position: absolute; inset: 0; z-index: 40; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; padding: 8px; }
 .modal .panel { width: 100%; display: flex; flex-direction: column; gap: 4px; }
 .modal p { margin: 0; line-height: 13px; }
+
+/* ---------- Progresión: monedas, tickets, estrellas, rarezas, cápsulas ---------- */
+.ico { display: inline-block; vertical-align: -1px; margin: 0 2px 0 4px; border: 1px solid var(--ink); }
+.ico.coin { width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff6c0, #ffd23a 45%, #c88a10); }
+.ico.tk { width: 9px; height: 7px; background: linear-gradient(90deg, #ff8a2a 0 70%, #ffd0a0 70%); }
+.ico.rayo { width: 6px; height: 9px; background: #ffe81a; clip-path: polygon(60% 0, 0 55%, 45% 55%, 25% 100%, 100% 40%, 55% 40%); border: 0; }
+.stars { display: inline-flex; gap: 1px; vertical-align: 1px; }
+.stars i { width: 4px; height: 4px; background: #3a4060; box-shadow: 0 0 0 1px var(--ink); }
+.stars i.on { background: #ffd23a; }
+.rar { display: inline-block; width: 4px; align-self: stretch; margin: -3px 2px -2px -5px; flex: 0 0 auto; }
+.rar.comun { background: #b9c2b4; } .rar.rara { background: #5aa9ff; } .rar.epica { background: #b07cff; }
+.rar.legendaria { background: linear-gradient(#ffd23a, #ff7a1a); }
+.tag { display: inline-block; padding: 0 2px; line-height: 11px; color: #101010; border: 1px solid var(--ink); }
+.tag.comun { background: #b9c2b4; } .tag.rara { background: #5aa9ff; } .tag.epica { background: #b07cff; } .tag.legendaria { background: #ffd23a; }
+.list.compact { gap: 2px; }
+.list.compact .btn { min-height: 16px; padding: 2px 5px 1px; }
+.caps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.btn.cap { flex-direction: column; justify-content: center; align-items: center; min-height: 52px; padding: 2px; gap: 1px; text-align: center; white-space: normal; background: var(--navy-d); }
+.btn.cap .ball { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ink); background: linear-gradient(var(--cc, #b8bcc8) 0 50%, #f2f2f2 50%); box-shadow: inset -3px -3px 0 rgba(0, 0, 0, .15); }
+.btn.cap.t-comun { --cc: #b8bcc8; } .btn.cap.t-rara { --cc: #3f8fff; } .btn.cap.t-epica { --cc: #a24cff; } .btn.cap.t-legendaria { --cc: #ffcc22; }
+.btn.cap.shake .ball { animation: capShake .1s steps(2) infinite; }
+@keyframes capShake { 0% { transform: rotate(-14deg); } 100% { transform: rotate(14deg); } }
+.btn.cap canvas { width: 32px; height: 32px; }
+.btn.cap .cn { font-size: 12px; line-height: 11px; max-width: 46px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn.cap .ct { font-size: 12px; line-height: 11px; color: var(--yellow); }
+.btn.cap.sel { background: linear-gradient(var(--orange) 0 62%, var(--orange-d) 62%); }
+.flash { position: absolute; inset: 0; pointer-events: none; z-index: 50; animation: flashOut .4s ease-out forwards; }
+@keyframes flashOut { from { opacity: .7; } to { opacity: 0; } }
+.path { display: flex; gap: 2px; flex-wrap: wrap; }
+.path img { width: 20px; height: 20px; opacity: .55; }
+.path img.done { opacity: .25; filter: grayscale(1); }
+.path img.now { opacity: 1; box-shadow: 0 0 0 1px var(--yellow); }

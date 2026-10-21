@@ -19,7 +19,8 @@ export function load(key, fallback) {
       const copy = PREFIX + key + '.danado.' + Date.now();
       let copied = false;
       try { localStorage.setItem(copy, raw); copied = true; } catch (_) {}
-      if (copied) { try { localStorage.setItem(PREFIX + key, JSON.stringify(fallback)); } catch (_) {} }
+      // Reparación: el valor por defecto (o, si no hay, se quita la clave; «null» contaría otra vez como dañado)
+      if (copied) { try { if (fallback == null) localStorage.removeItem(PREFIX + key); else localStorage.setItem(PREFIX + key, JSON.stringify(fallback)); } catch (_) {} }
       problems.push({ key, copy: copied ? copy : null });
     }
     return clone(fallback);

@@ -77,7 +77,7 @@ async function load(p) {
   ]);
   if (!S) return;
   const s = createMatch({
-    minutes: settings.minutes, difficulty: settings.difficulty, techMode: settings.techMode, slowmo: settings.slowmo,
+    minutes: settings.minutes, difficulty: p.difficulty || settings.difficulty, techMode: settings.techMode, slowmo: settings.slowmo,
     autoSwitch: settings.autoSwitch, golden: !!p.golden,
   }, p.teams);
   S.s = s;

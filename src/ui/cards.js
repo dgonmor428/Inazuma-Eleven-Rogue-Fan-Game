@@ -25,8 +25,16 @@ export function face(g, ref, x, y, size = 64) {
   }
 }
 
-// Ficha completa de un jugador. techs: ids de las técnicas con las que juega
-export function playerCard(g, id, ref, { role, techs, title, factor = 1 } = {}) {
+// Estrellas (0–5) dibujadas en píxeles
+export function starsPx(g, x, y, n, max = 5) {
+  for (let i = 0; i < max; i++) { rect(g, x + i * 7, y, 6, 6, '#101010'); rect(g, x + i * 7 + 1, y + 1, 4, 4, i < n ? '#ffd23a' : '#3a4060'); }
+}
+export const RAR_HEX = { comun: '#b9c2b4', rara: '#5aa9ff', epica: '#b07cff', legendaria: '#ffd23a' };
+const RAR_LABEL = { comun: 'Común', rara: 'Rara', epica: 'Épica', legendaria: 'Legendaria' };
+
+// Ficha completa de un jugador. techs: ids de las técnicas con las que juega.
+// stat(k) / cap(k): valores de la colección (si no, las estadísticas del juego × factor); stars y rarity opcionales
+export function playerCard(g, id, ref, { role, techs, title, factor = 1, stat = null, cap = null, stars = null, rarity = null, note = null } = {}) {
   const pd = PLAYER(id); if (!pd) return;
   const bg = readyUi('bg_stripes');
   rect(g, 0, 0, W, H, '#29295a'); if (bg) for (let y = 0; y < H; y += bg.height) g.drawImage(bg, 0, y);
@@ -36,14 +44,18 @@ export function playerCard(g, id, ref, { role, techs, title, factor = 1 } = {}) 
   let cx = 78;
   cx += chip(g, cx, 22, ROLE_SHORT[role || pd.role], '#bdf6ff') + 3;
   cx += chip(g, cx, 22, ELEM_LABEL[pd.elem] || pd.elem, ELEM_HEX[pd.elem] || '#bbb') + 3;
+  if (rarity) cx += chip(g, cx, 22, RAR_LABEL[rarity], RAR_HEX[rarity]) + 3;
   text(g, title || ROLE_LABEL[role || pd.role], 78, 46, { color: '#ffb44a' });
-  if (role && role !== pd.role) text(g, '(natural: ' + ROLE_SHORT[pd.role] + ')', 78, 58, { color: '#ff8a7a', outline: null });
+  if (stars != null) starsPx(g, 78, 52, stars);
+  if (role && role !== pd.role) text(g, '(natural: ' + ROLE_SHORT[pd.role] + ')', 78, 70, { color: '#ff8a7a', outline: null });
+  else if (note) text(g, fitText(g, note, W - 86), 78, 70, { color: '#bdf6ff', outline: null });
   // Estadísticas (0–100) en dos columnas
   STAT_KEYS.forEach((k, i) => {
-    const x = 8 + (i % 2) * 122, y = 84 + Math.floor(i / 2) * 15, v = Math.round(pd.ie[k] * factor);
+    const x = 8 + (i % 2) * 122, y = 84 + Math.floor(i / 2) * 15, v = stat ? stat(k) : Math.round(pd.ie[k] * factor);
     text(g, STAT_LABEL[k], x, y, { color: '#bdf6ff', outline: null });
     text(g, String(v), x + 74, y, { align: 'right', color: '#ffffff', outline: null });
     bar(g, x + 78, y - 6, 36, 4, v / 100, v >= 85 ? '#ffe81a' : v >= 70 ? '#7ee36a' : '#4fc8f0');
+    if (cap) { const c = Math.round(cap(k) / 100 * 36); rect(g, x + 78 + Math.min(35, c), y - 7, 1, 6, '#ffffff'); }   // tope de entrenamiento
   });
   // Técnicas
   const list = (techs || []).map(TECH).filter(Boolean).slice(0, 2);

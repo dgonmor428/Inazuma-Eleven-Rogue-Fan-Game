@@ -47,7 +47,8 @@ async function newPage(w = 1600, h = 900) {
 const bot = p => p.evaluate(() => document.querySelector('#scrBot .ui').innerText.replace(/\s+/g, ' '));
 const key = async (p, k, ms = 350) => { await p.keyboard.press(k); await p.waitForTimeout(ms); };
 async function toMatch(p) {
-  await key(p, 'Enter', 500); await key(p, 'Enter', 500); await key(p, 'Enter', 500); await key(p, 'Enter', 200);
+  await key(p, 'Enter', 500); await key(p, 'ArrowDown', 100);   // menú: «Partido amistoso» es la segunda opción
+  await key(p, 'Enter', 500); await key(p, 'Enter', 500); await key(p, 'Enter', 200);
   await p.waitForFunction(() => window.__ie.match && !window.__ie.match.loading && window.__ie.match.view.cam, null, { timeout: 15000 });
 }
 
@@ -103,27 +104,81 @@ test('partido: fotogramas, teclado, final, revancha, pausa y abandono', async ()
 
 test('guardado dañado: una sola copia y aviso inmediato', async () => {
   const p = await newPage();
-  await p.evaluate(() => { localStorage.clear(); localStorage.setItem('ie3ds.equipo', '{roto'); });
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem('ie3ds.perfil', '{roto'); });
   await p.reload(); await p.waitForFunction(() => document.getElementById('boot').hidden);
-  await key(p, 'Enter', 500); await key(p, 'Enter', 1500);   // título → menú → amistoso (lee el equipo)
-  const r = await p.evaluate(() => ({ copias: Object.keys(localStorage).filter(k => k.includes('danado')).length, reparado: localStorage.getItem('ie3ds.equipo') }));
-  assert.equal(r.copias, 1);
-  assert.match(r.reparado, /"lineup":\[1,3,2,6,10\]/);
+  await key(p, 'Enter', 500); await key(p, 'ArrowDown', 100); await key(p, 'Enter', 1500);   // título → menú → amistoso (lee el perfil)
+  const r = await p.evaluate(() => ({ copias: Object.keys(localStorage).filter(k => k.includes('danado')).map(k => localStorage.getItem(k)), perfil: localStorage.getItem('ie3ds.perfil') }));
+  assert.deepEqual(r.copias, ['{roto']);                       // el dato original se conserva, una sola vez
+  assert.notEqual(r.perfil, '{roto');                          // y la clave queda reparada
   assert.ok((await bot(p)).includes('datos guardados dañados'), 'no se mostró el aviso');
   await p.screenshot({ path: join(OUT, 'guardado_danado.png') });
   await key(p, 'Enter', 300);
   assert.ok(!(await bot(p)).includes('datos guardados dañados'), 'el aviso no se cierra');
+  await p.reload(); await p.waitForFunction(() => document.getElementById('boot').hidden);   // otra sesión: no se vuelve a copiar
+  await key(p, 'Enter', 500); await key(p, 'ArrowDown', 100); await key(p, 'Enter', 1000);
+  assert.equal(await p.evaluate(() => Object.keys(localStorage).filter(k => k.includes('danado')).length), 1);
   await p.context().close();
 });
 
 test('audio: la memoria de pistas decodificadas está limitada', async () => {
   const p = await newPage();
   await key(p, 'Enter', 600);                  // título (desbloquea el audio)
-  await key(p, 'ArrowDown', 100); await key(p, 'Enter', 500);   // Sala de música
+  await key(p, 'ArrowDown', 100); await key(p, 'ArrowDown', 100); await key(p, 'Enter', 500);   // Sala de música
   for (let i = 0; i < 6; i++) { await key(p, 'ArrowDown', 80); await key(p, 'Enter', 1500); }
   const st = await p.evaluate(async () => { const s = document.querySelector('script[type=module]').getAttribute('src').replace('main.js', 'audio/sound.js'); return (await import('/' + s)).status(); });
   assert.equal(st.state, 'running');
   assert.ok(st.decoded <= 4, 'pistas decodificadas en memoria: ' + st.decoded);
+  await p.context().close();
+});
+
+test('modo roguelike: victoria, recompensa, derrota, guardar y continuar', async () => {
+  const p = await newPage();
+  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForFunction(() => document.getElementById('boot').hidden);
+  const waitText = (t, ms = 15000) => p.waitForFunction(x => document.querySelector('#scrBot .ui').innerText.includes(x), t, { timeout: ms });
+  const forceEnd = async a => {   // a: goles de tu equipo menos los del rival al final
+    await p.waitForFunction(() => window.__ie.match && !window.__ie.match.loading && window.__ie.match.view.cam, null, { timeout: 15000 });
+    await p.evaluate(() => { window.__ie.match.s.time = 0.2; });
+    await p.waitForFunction(() => window.__ie.match.s.half === 2 && !window.__ie.match.s.pause, null, { timeout: 20000 });
+    await p.evaluate(d => { const s = window.__ie.match.s; s.score.A = Math.max(0, d); s.score.B = Math.max(0, -d); s.time = 0.2; }, a);
+  };
+  await key(p, 'Enter', 500);                      // título → menú
+  assert.ok((await bot(p)).includes('Modo roguelike'));
+  await key(p, 'Enter', 500); await waitText('MODO ROGUELIKE');
+  await p.screenshot({ path: join(OUT, 'rogue_menu.png') });
+  await key(p, 'Enter', 500); await waitText('Dificultad');   // Etapa 1 → preparación
+  await p.screenshot({ path: join(OUT, 'rogue_preparacion.png') });
+  await key(p, 'Enter', 600); await waitText('PARTIDO 1/6');   // ¡Empezar el recorrido! (Normal: 6 partidos, 2 vidas)
+  await p.waitForTimeout(400); await p.screenshot({ path: join(OUT, 'rogue_mapa.png') });
+  const run0 = await p.evaluate(() => JSON.parse(localStorage.getItem('ie3ds.run')));
+  assert.equal(run0.schedule.length, 6); assert.equal(run0.lives, 2); assert.equal(run0.schedule[5], 'Zeus');
+  // Partido 1: victoria
+  await key(p, 'Enter', 500); await key(p, 'Enter', 200);    // jugar → VS → empezar
+  assert.equal(await p.evaluate(() => window.__ie.match && window.__ie.match.p.golden), true);
+  await forceEnd(1);
+  await waitText('VICTORIA', 20000); await p.waitForTimeout(500);
+  assert.ok((await bot(p)).includes('monedas'));
+  await p.screenshot({ path: join(OUT, 'rogue_victoria.png') });
+  await key(p, 'Enter', 500); await waitText('ELIGE UNA RECOMPENSA');
+  await p.waitForTimeout(300); await p.screenshot({ path: join(OUT, 'rogue_recompensa.png') });
+  const r1 = await p.evaluate(() => JSON.parse(localStorage.getItem('ie3ds.run')));
+  assert.equal(r1.state, 'reward'); assert.equal(r1.rewards.length, 3);
+  await key(p, 'Enter', 500); await waitText('PARTIDO 2/6');
+  // Partido 2: derrota → pierde una vida y repite rival
+  await key(p, 'Enter', 500); await key(p, 'Enter', 200);
+  await forceEnd(-1);
+  await waitText('DERROTA', 20000);
+  const r2 = await p.evaluate(() => JSON.parse(localStorage.getItem('ie3ds.run')));
+  assert.equal(r2.lives, 1); assert.equal(r2.index, 1);
+  await key(p, 'Enter', 500); await waitText('Vidas 1/2');
+  // Guardar y salir → el menú ofrece continuar → vuelve al mismo punto
+  await key(p, 'ArrowDown', 80); await key(p, 'ArrowDown', 80); await key(p, 'ArrowDown', 80); await key(p, 'Enter', 500);
+  await waitText('MENÚ PRINCIPAL'); assert.ok((await bot(p)).includes('continuar'));
+  await p.reload(); await p.waitForFunction(() => document.getElementById('boot').hidden);
+  await key(p, 'Enter', 500); await key(p, 'Enter', 500); await waitText('Continuar: Etapa 1 - partido 2/6');
+  await key(p, 'Enter', 500); await waitText('PARTIDO 2/6');
+  const prof = await p.evaluate(() => JSON.parse(localStorage.getItem('ie3ds.perfil')));
+  assert.ok(prof.coins > 60 && prof.tickets >= 11, JSON.stringify({ c: prof.coins, t: prof.tickets }));
+  assert.equal(prof.story.s1.best, 1);
   await p.context().close();
 });
 

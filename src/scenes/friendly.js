@@ -1,15 +1,17 @@
 // Partido amistoso: elegir equipos, alineación del Raimon, pantalla VS, partido y resultado.
 import { top, bot, W, H } from '../core/console.js';
-import { go, toast } from '../core/scenes.js';
+import { go } from '../core/scenes.js';
 import { settings, saveSettings } from '../core/settings.js';
 import { load, save } from '../core/storage.js';
 import { GAME, PLAYER, TEAM, collRef, ROLE_SHORT } from '../data/catalog.js';
 import { readyUi, readyCrest, crestPath } from '../gfx/assets.js';
 import { text, rect, fitText, bigText } from '../gfx/pixel.js';
 import { play, sfx } from '../audio/sound.js';
-import { FORMATIONS, RAIMON, raimonSide, dataSide, startingTechs } from '../match/teams.js';
+import { dataSide, membersSide, startingTechs } from '../match/teams.js';
+import { myTeam, collStat, equipOf } from '../game/profile.js';
+import { openMyTeam } from './lineup.js';
 import { page, nav, esc } from '../ui/menu.js';
-import { playerCard, teamCard, panel, face } from '../ui/cards.js';
+import { teamCard, panel, face } from '../ui/cards.js';
 import { Match } from './match.js';
 import { MainMenu } from './mainmenu.js';
 
@@ -19,23 +21,13 @@ export const GROUPS = [
   ['story2', 'Inazuma Eleven 2 - Academia Alius'], ['story3', 'Inazuma Eleven 3 - Fase asiática'],
   ['story4', 'Inazuma Eleven 3 - Torneo mundial'], ['dark', 'Inazuma Eleven 3 - Villanos'],
 ];
-let teamCache = null;
-export function myTeam() {
-  if (teamCache) return teamCache;
-  const t = load('equipo', { formation: RAIMON.formation, lineup: RAIMON.lineup.slice() });
-  const ok = FORMATIONS[t.formation] && Array.isArray(t.lineup) && t.lineup.length === 5 && t.lineup.every(id => PLAYER(id));
-  teamCache = ok ? t : { formation: RAIMON.formation, lineup: RAIMON.lineup.slice() };
-  return teamCache;
-}
-export function saveTeam(t) {
-  teamCache = { formation: t.formation, lineup: t.lineup.slice() };
-  save('equipo', teamCache);
-}
-const statAvg = ids => Math.round(ids.reduce((a, id) => a + Object.values(PLAYER(id).ie).reduce((x, y) => x + y, 0) / 6, 0) / ids.length);
+// Nivel de un equipo: media de sus 6 estadísticas (las de tu colección para tu equipo, las del juego para el resto)
+const STATS6 = ['tiro', 'fisico', 'control', 'defensa', 'rapidez', 'aguante'];
+const statAvg = (ids, statFor = id => k => PLAYER(id).ie[k]) => Math.round(ids.reduce((a, id) => a + STATS6.reduce((x, k) => x + statFor(id)(k), 0) / 6, 0) / ids.length);
 export function teamInfo(key) {
   if (key === 'Raimon') {
     const t = myTeam();
-    return { key, name: 'Raimon', crest: 1, ids: t.lineup, refs: t.lineup.map(id => collRef(PLAYER(id))), level: statAvg(t.lineup), group: 'Tu equipo' };
+    return { key, name: 'Raimon', crest: 1, ids: t.lineup, refs: t.lineup.map(id => collRef(PLAYER(id))), level: statAvg(t.lineup, collStat), group: 'Tu equipo' };
   }
   const T = TEAM(key);
   return { key, name: T.name, crest: T.crest, ids: T.players.map(m => m.id), refs: T.players.map(m => ({ file: m.file, row: m.row })), level: statAvg(T.players.map(m => m.id)), group: (GROUPS.find(g => g[0] === T.kind) || [0, ''])[1] };
@@ -52,7 +44,9 @@ function factors(A, B) {
 }
 export function buildSides(aKey, bKey, fA, fB) {
   const t = myTeam();
-  const A = aKey === 'Raimon' ? raimonSide(t.lineup, t.formation, fA) : dataSide(aKey, fA, 0);
+  const A = aKey === 'Raimon'
+    ? membersSide(t.lineup.map(id => ({ id, techs: equipOf(id), passives: [] })), t.formation, m => k => Math.round(collStat(m.id)(k) * fA))
+    : dataSide(aKey, fA, 0);
   const B = dataSide(bKey, fB, 5);
   return { A, B };
 }
@@ -101,7 +95,7 @@ export const Friendly = {
 function act(a, d) {
   if (a === 'a') return go(TeamPicker, { title: 'TU EQUIPO', raimon: true, current: cfg.a, exclude: null, onPick: k => { cfg.a = k; if (cfg.b === k) cfg.b = GAME.teams.find(t => t.key !== k).key; saveCfg(); go(Friendly); }, back: () => go(Friendly) });
   if (a === 'b') return go(TeamPicker, { title: 'ELIGE RIVAL', raimon: false, current: cfg.b, exclude: cfg.a, onPick: k => { cfg.b = k; saveCfg(); go(Friendly); }, back: () => go(Friendly) });
-  if (a === 'lineup') return go(Lineup, { back: () => go(Friendly) });
+  if (a === 'lineup') return openMyTeam(() => go(Friendly));
   if (a === 'nivel') { cfg.nivel = cfg.nivel === 'igualado' ? 'real' : 'igualado'; saveCfg(); return refresh(); }
   if (a === 'min') { const v = [2, 4, 6, 8, 10], i = v.indexOf(settings.minutes); settings.minutes = v[(Math.max(0, i) + d + v.length) % v.length]; saveSettings(); return refresh(); }
   if (a === 'go') return startFriendly();
@@ -157,75 +151,6 @@ export const TeamPicker = {
   },
 };
 
-/* ---------- Alineación del Raimon ---------- */
-let lineCtl = null, lineState = null;
-export const Lineup = {
-  enter(p) {
-    const t = myTeam();
-    lineState = { formation: t.formation, lineup: t.lineup.slice(), slot: null, focusId: t.lineup[0], back: p.back };
-    renderLineup();
-  },
-  menu(a) {
-    const b = lineCtl.selected();
-    if ((a === 'left' || a === 'right') && b && b.dataset.a === 'form') { cycleForm(a === 'left' ? -1 : 1); return; }
-    lineCtl.handle(a);
-  },
-  draw() {
-    const g = top.ctx, L = lineState, id = L.focusId;
-    if (!id) { const bg = readyUi('bg_team'); if (bg) g.drawImage(bg, 0, 0); return; }
-    const slot = L.lineup.indexOf(id), role = slot >= 0 ? FORMATIONS[L.formation].roles[slot] : null;
-    playerCard(g, id, collRef(PLAYER(id)), { role: role || PLAYER(id).role, techs: startingTechs(PLAYER(id), role || PLAYER(id).role), title: slot >= 0 ? 'Titular - ' + (slot + 1) : 'Suplente' });
-  },
-};
-function renderLineup() {
-  const L = lineState, F = FORMATIONS[L.formation];
-  const bench = RAIMON.squad.filter(id => !L.lineup.includes(id));
-  const row = (id, i) => {
-    const pd = PLAYER(id), role = F.roles[i], warn = role === 'POR' && pd.role !== 'POR';
-    return `<button class="btn${L.slot === i ? ' sel' : ''}" data-s="${i}" data-id="${id}"><span class="sky" style="width:18px">${ROLE_SHORT[role]}</span>${esc(pd.full)}<small>${warn ? '¡no es portero!' : ROLE_SHORT[pd.role]}</small></button>`;
-  };
-  const el = page(bot.ui, {
-    title: 'ALINEACIÓN - RAIMON', scroll: true,
-    body: `<div class="list"><button class="btn" data-a="form">Formación<small>< ${L.formation} ${esc(F.name)} ></small></button>
-      ${L.lineup.map(row).join('')}
-      <div class="gold">${L.slot != null ? 'Elige quién entra en el puesto ' + (L.slot + 1) : 'Banquillo (elige un puesto y luego un jugador)'}</div>
-      ${bench.map(id => `<button class="btn" data-b="${id}" data-id="${id}">${esc(PLAYER(id).full)}<small>${ROLE_SHORT[PLAYER(id).role]}</small></button>`).join('')}
-      <button class="btn big" data-a="ok">Guardar y volver</button></div>`,
-    foot: '<b>Enter</b> elegir/cambiar - <b>Esc</b> volver sin guardar',
-  });
-  const btns = [...el.querySelectorAll('.btn')];
-  const want = L.slot != null ? btns.findIndex(b => b.dataset.s === String(L.slot)) : btns.findIndex(b => +b.dataset.id === L.focusId);
-  lineCtl = nav(el, {
-    initial: Math.max(0, want),
-    onFocus: b => { if (b.dataset.id) L.focusId = +b.dataset.id; },
-    onOk: b => {
-      if (b.dataset.a === 'form') return cycleForm(1);
-      if (b.dataset.a === 'ok') {
-        if (FORMATIONS[L.formation].roles.some((r, i) => r === 'POR' && PLAYER(L.lineup[i]).role !== 'POR')) { sfx('buzz'); toast('En la portería solo puede jugar un portero'); return; }
-        saveTeam(L); lineState = null; toast('Alineación guardada'); return (L.back || (() => go(Friendly)))();
-      }
-      if (b.dataset.s != null) {
-        const i = +b.dataset.s;
-        if (L.slot == null) { L.slot = i; }
-        else if (L.slot === i) { L.slot = null; }
-        else { const t = L.lineup[i]; L.lineup[i] = L.lineup[L.slot]; L.lineup[L.slot] = t; L.slot = null; }
-        return renderLineup();
-      }
-      if (b.dataset.b != null) {
-        if (L.slot == null) { toast('Primero elige un puesto de arriba'); return; }
-        L.lineup[L.slot] = +b.dataset.b; L.focusId = +b.dataset.b; L.slot = null; return renderLineup();
-      }
-    },
-    onBack: () => { if (L.slot != null) { L.slot = null; return renderLineup(); } const back = L.back; lineState = null; (back || (() => go(Friendly)))(); },
-  });
-}
-function cycleForm(d) {
-  const ks = Object.keys(FORMATIONS), i = ks.indexOf(lineState.formation);
-  lineState.formation = ks[(i + d + ks.length) % ks.length];
-  sfx('cursor'); renderLineup();
-  lineCtl.focus(0);
-}
-
 /* ---------- Pantalla VS (antes del partido) ---------- */
 let vsCtl = null, vsT = 0, vsP = null;
 export const PreMatch = {
@@ -265,8 +190,8 @@ export const Result = {
     resP = p;
     const s = p.s, st = s.stats, res = s.forfeit ? 'Abandono' : s.score.A > s.score.B ? '¡Victoria!' : s.score.A < s.score.B ? 'Derrota' : 'Empate';
     const el = page(bot.ui, {
-      title: 'RESULTADO', right: res,
-      body: `<div class="panel"><div class="row"><span style="flex:1"></span><span class="sky" style="width:60px;text-align:center">${esc(fitName(p.names.A))}</span><span class="sky" style="width:60px;text-align:center">${esc(fitName(p.names.B))}</span></div>
+      title: esc(p.title || 'RESULTADO'), right: p.title ? '' : res, scroll: true,
+      body: `${p.gains && p.gains.length ? `<div class="panel">${p.gains.map(g => `<div class="${g.cls || ''}">${esc(g.txt)}</div>`).join('')}</div>` : ''}<div class="panel"><div class="row"><span style="flex:1"></span><span class="sky" style="width:60px;text-align:center">${esc(fitName(p.names.A))}</span><span class="sky" style="width:60px;text-align:center">${esc(fitName(p.names.B))}</span></div>
         ${[['Goles', s.score.A, s.score.B], ['Tiros', st.A.shots, st.B.shots], ['A puerta', st.A.onTarget, st.B.onTarget], ['Supertécnicas', st.A.techs, st.B.techs]].map(([l, a, b]) =>
           `<div class="row"><span style="flex:1">${l}</span><span class="yel" style="width:60px;text-align:center">${a}</span><span class="yel" style="width:60px;text-align:center">${b}</span></div>`).join('')}</div>
         <div class="list">${p.again ? '<button class="btn center" data-a="again">Revancha</button>' : ''}${p.change ? '<button class="btn center" data-a="change">Cambiar equipos</button>' : ''}${p.cont ? '<button class="btn big" data-a="cont">Continuar</button>' : ''}${p.menu ? '<button class="btn center" data-a="menu">Menú principal</button>' : ''}</div>`,

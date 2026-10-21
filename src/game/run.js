@@ -3,7 +3,7 @@
 // al acabar; monedas, tickets y el progreso de las etapas se quedan. Adaptado del HTML de referencia.
 import { load, save, remove } from '../core/storage.js';
 import { GAME, PLAYER, TECH, TEAM, EVO } from '../data/catalog.js';
-import { FORMATIONS, ROLE_TYPE, TECH_SLOTS, PASSIVES, startingTechs, keeperTech, membersSide, rivalSide } from '../match/teams.js';
+import { ROLE_TYPE, TECH_SLOTS, PASSIVES, startingTechs, keeperTech, membersSide, rivalSide } from '../match/teams.js';
 import { profile, saveProfile, owned, equipOf, collStat, tempStat, addWin } from './profile.js';
 
 export const STAGES = [
