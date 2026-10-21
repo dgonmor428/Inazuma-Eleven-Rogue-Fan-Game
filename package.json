@@ -1,0 +1,11 @@
+{
+  "name": "inazuma-eleven-recreacion",
+  "private": true,
+  "type": "module",
+  "description": "Recreación para navegador de Inazuma Eleven (3DS) a partir de los recursos originales del ZIP de referencia",
+  "scripts": {
+    "start": "node server.js 3080 --abrir",
+    "datos": "node tools/extract-data.mjs",
+    "test": "node --test"
+  }
+}

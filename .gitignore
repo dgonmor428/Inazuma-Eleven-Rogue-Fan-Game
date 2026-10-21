@@ -1,0 +1,14 @@
+# Recursos de terceros (material de Inazuma Eleven y del HTML de referencia):
+# NO se versionan. Se importan del ZIP con:  node tools/importar-recursos.mjs <carpeta>
+# (ver LICENCIAS.md). data/manifest.json sí se versiona: guarda sus hashes para verificarlos.
+/assets/
+/data/game.json
+
+# Generados
+/dist/
+/releases/
+node_modules/
+/tests/e2e/salida/
+*.log
+.DS_Store
+Thumbs.db

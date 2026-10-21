@@ -1,0 +1,98 @@
+/* Recreación de Inazuma Eleven (3DS) en el navegador.
+   Todas las medidas de la interfaz están en «píxeles de consola» (pantallas de 256×192);
+   #ds se escala entero desde JS para que la fuente de píxeles y los sprites queden nítidos. */
+@font-face { font-family: "InaPixel"; src: url("../assets/ui/inapixel.ttf") format("truetype"); font-display: block; }
+
+:root {
+  /* Paleta de los menús del juego (tomada del HTML original, que la sacó de los archivos del juego) */
+  --night: #29295a; --navy: #294a83; --navy-d: #182041; --navy-l: #3a5aa0;
+  --line: #dedede; --ink: #101010;
+  --gold: #ffb44a; --yellow: #ffe81a; --sky-t: #bdf6ff; --chalk: #f4f8ff;
+  --orange: #ee7300; --orange-d: #8b3908;
+  --blue-a: #1060e8; --blue-b: #0838a8; --blue-line: #6fb0ff;
+  --e-fuego: #ff7a1a; --e-viento: #4fc8f0; --e-bosque: #5cc94a; --e-montana: #c98f42;
+  --team-a: #3a8aff; --team-b: #ff4a3a;
+  --font: "InaPixel", monospace;
+  --s: 3;            /* escala de la consola (la cambia JS) */
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: #0b0d1c; color: var(--chalk); font-family: var(--font); font-size: 12px; line-height: 12px;
+  -webkit-font-smoothing: none; user-select: none; -webkit-user-select: none; }
+button { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+
+#stage { position: fixed; inset: 0; display: grid; place-items: center; }
+#ds { position: absolute; left: 0; top: 0; display: flex; gap: 6px; transform-origin: 0 0; padding: 6px;
+  background: linear-gradient(#2a2d3a, #1a1c26); border-radius: 10px; box-shadow: 0 0 0 1px #000, 0 10px 40px rgba(0, 0, 0, .6); }
+#ds.vert { flex-direction: column; }
+#ds .hinge { flex: 0 0 4px; background: #11131b; border-radius: 2px; }
+.scr { position: relative; width: 256px; height: 192px; flex: 0 0 auto; overflow: hidden; background: #000; box-shadow: 0 0 0 1px #000; }
+.scr canvas { position: absolute; inset: 0; width: 256px; height: 192px; image-rendering: pixelated; image-rendering: crisp-edges; }
+.scr .ui { position: absolute; inset: 0; overflow: hidden; }
+.scr .ui:empty { pointer-events: none; }
+#scrBot { cursor: default; }
+#scrBot.aim { cursor: crosshair; }
+
+#boot { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 24px/1 var(--font); color: var(--gold); }
+#boot.err { color: #ff8a7a; font-size: 18px; line-height: 24px; max-width: 80vw; text-align: center; }
+
+img, .pix { image-rendering: pixelated; }
+
+/* ---------- Texto con contorno (como los rótulos del juego) ---------- */
+.ol { text-shadow: 1px 0 0 var(--ink), -1px 0 0 var(--ink), 0 1px 0 var(--ink), 0 -1px 0 var(--ink),
+  1px 1px 0 var(--ink), -1px 1px 0 var(--ink), 1px -1px 0 var(--ink), -1px -1px 0 var(--ink); }
+
+/* ---------- Pantalla de menú: fondo + paneles ---------- */
+.page { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--night) url("../assets/ui/bg_stripes.png") repeat-y center top / 256px auto; }
+.page.bg { background-size: 256px 192px; background-repeat: no-repeat; }
+.page.fade-in { animation: fadeIn .18s steps(4) both; }
+@keyframes fadeIn { from { opacity: 0; } }
+
+/* Barra de título azul con texto amarillo contorneado */
+.bar { flex: 0 0 auto; height: 18px; padding: 3px 6px 0; display: flex; align-items: flex-start; gap: 6px; color: var(--yellow);
+  background: linear-gradient(var(--blue-a), var(--blue-b)); border-bottom: 1px solid var(--ink); box-shadow: 0 1px 0 var(--blue-line);
+  text-shadow: 1px 0 0 #081850, -1px 0 0 #081850, 0 1px 0 #081850, 0 -1px 0 #081850, 1px 1px 0 #081850, -1px -1px 0 #081850, 1px -1px 0 #081850, -1px 1px 0 #081850; }
+.bar .t { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar .r { color: var(--chalk); }
+
+.body { flex: 1; min-height: 0; padding: 6px; display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
+.body.scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--gold) var(--navy-d); }
+.foot { flex: 0 0 auto; height: 16px; padding: 2px 6px 0; background: var(--navy-d); border-top: 1px solid var(--ink); color: var(--sky-t); white-space: nowrap; overflow: hidden; }
+.foot b { color: var(--gold); font-weight: normal; }
+
+.panel { background: rgba(24, 32, 65, .9); border: 1px solid var(--ink); box-shadow: 0 0 0 1px var(--line); padding: 4px; }
+
+/* Botones del menú (azul con borde claro; seleccionado = naranja con texto celeste, como en el juego) */
+.btn { display: flex; align-items: center; gap: 4px; width: 100%; min-height: 18px; padding: 3px 5px 2px; text-align: left; cursor: pointer;
+  background: var(--navy); color: var(--chalk); border: 1px solid var(--ink); box-shadow: 0 0 0 1px var(--line); white-space: nowrap; overflow: hidden; }
+.btn small { margin-left: auto; color: var(--gold); font-size: 12px; }
+.btn.sel, .btn:focus-visible { outline: none; background: linear-gradient(var(--orange) 0 62%, var(--orange-d) 62%); color: var(--sky-t);
+  text-shadow: 1px 0 0 #204173, -1px 0 0 #204173, 0 1px 0 #204173, 0 -1px 0 #204173; }
+.btn.sel small { color: #fff; }
+.btn[aria-disabled="true"] { opacity: .45; cursor: default; }
+.btn.big { min-height: 20px; padding: 4px 8px 3px; justify-content: center; text-align: center; }
+.btn.center { justify-content: center; }
+.btn img { width: 20px; height: 20px; margin: -4px 0 -4px -2px; flex: 0 0 auto; }
+.list { display: flex; flex-direction: column; gap: 4px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.row { display: flex; gap: 4px; align-items: center; }
+
+.chip { display: inline-block; padding: 0 2px; color: #10140f; background: #ccc; border: 1px solid var(--ink); line-height: 11px; }
+.chip.fuego { background: var(--e-fuego); } .chip.viento { background: var(--e-viento); }
+.chip.bosque { background: var(--e-bosque); } .chip.montana { background: var(--e-montana); }
+.gold { color: var(--gold); } .yel { color: var(--yellow); } .sky { color: var(--sky-t); } .dim { opacity: .7; }
+
+/* Deslizador de volumen */
+.slider { display: flex; align-items: center; gap: 4px; }
+.slider .track { flex: 1; height: 8px; background: var(--navy-d); border: 1px solid var(--ink); box-shadow: 0 0 0 1px #5a7ab8; position: relative; }
+.slider .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--gold); }
+
+/* Toast / avisos */
+.toast { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); padding: 3px 6px 2px; background: var(--navy); border: 1px solid var(--ink);
+  box-shadow: 0 0 0 1px var(--line); color: var(--gold); white-space: nowrap; pointer-events: none; z-index: 30; animation: fadeIn .1s both; }
+
+/* Ventana de diálogo modal */
+.modal { position: absolute; inset: 0; z-index: 40; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; padding: 8px; }
+.modal .panel { width: 100%; display: flex; flex-direction: column; gap: 4px; }
+.modal p { margin: 0; line-height: 13px; }
