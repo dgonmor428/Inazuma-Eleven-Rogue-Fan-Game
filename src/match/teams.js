@@ -58,10 +58,24 @@ export function startingTechs(pd, role = pd.role) {
   return [...new Set(out)].slice(0, TECH_SLOTS);
 }
 
+// Habilidades del modo roguelike: nombres del HTML de referencia, efectos provisionales suyos
+export const PASSIVES = {
+  'Tiro+': { desc: '+6 de tiro', apply: m => { m.kick += 6; } },
+  'Rapidez+': { desc: '+6 % de velocidad', apply: m => { m.speed *= 1.06; } },
+  'Defensa+': { desc: '+6 de defensa', apply: m => { m.defense += 6; } },
+  'Portero+': { desc: '+6 de portero', apply: m => { m.gk += 6; } },
+  'Ataque+': { desc: '+4 de tiro y control', apply: m => { m.kick += 4; m.control += 4; } },
+  'Recobro': { desc: 'Recupera aguante un 60 % más rápido', apply: m => { m.bonus.recobro = 1.6; } },
+  'Fuerza veloz': { desc: '+10 a las técnicas de regate', apply: m => { m.bonus.regate = 10; } },
+  'Fuerza de tiro': { desc: '+10 a las técnicas de tiro', apply: m => { m.bonus.tiro = 10; } },
+  'Fuerza defensiva': { desc: '+10 a las técnicas de bloqueo', apply: m => { m.bonus.bloqueo = 10; } },
+  'Ultratécnica': { desc: 'Las técnicas recargan un 20 % antes', apply: m => { m.bonus.cdMul = 0.8; } },
+};
+
 // Jugador de partido: estadísticas del juego (0–100) → parámetros físicos del motor
-export function buildMatchPlayer(id, role, stat, techs, row, pos, sprite) {
+export function buildMatchPlayer(id, role, stat, techs, row, pos, sprite, passives = []) {
   const pd = PLAYER(id);
-  return {
+  const m = {
     key: id, name: pd.short, full: pd.full, role, row, elem: pd.elem, home: pos.home, ko: pos.ko, sprite,
     face: sprite,
     speed: +(5.6 + (stat('rapidez') - 50) * 0.05).toFixed(2),
@@ -69,6 +83,38 @@ export function buildMatchPlayer(id, role, stat, techs, row, pos, sprite) {
     gk: Math.round((stat('defensa') + stat('fisico')) / 2) + (role === 'POR' ? 0 : -25),
     stamDrain: +(1.3 - stat('aguante') / 200).toFixed(2), bonus: {},
     techs: (techs || []).map(TECH).filter(Boolean).map(t => Object.assign({}, t)),
+  };
+  for (const n of passives) if (PASSIVES[n]) PASSIVES[n].apply(m);
+  return m;
+}
+
+// Equipo propio a partir de miembros { id, techs, passives } y una función de estadísticas por jugador
+export function membersSide(members, formation, statFor, name = 'Raimon') {
+  const F = FORMATIONS[formation] || FORMATIONS['1-2-1-1'], pos = layout(F.roles);
+  return {
+    key: 'Raimon', name, crest: 1, formation,
+    players: members.map((m, i) => buildMatchPlayer(m.id, F.roles[i], statFor(m), m.techs, i, pos[i], collRef(PLAYER(m.id)), m.passives || [])),
+  };
+}
+
+// Rival del modo roguelike: fuerza según el avance y de 1 a 3 técnicas (las primeras que aprende, con la suya)
+export function rivalSide(teamKey, factor, progress, rowBase = 5) {
+  const t = TEAM(teamKey);
+  const nTech = 1 + Math.floor(Math.min(1, progress) * 2.99);
+  const order = { POR: 0, DEF: 1, MED: 2, DEL: 3 };
+  const mem = t.players.slice().sort((a, b) => order[a.role] - order[b.role]);
+  const pos = layout(mem.map(m => m.role));
+  return {
+    key: t.key, name: t.name, crest: t.crest, formation: null,
+    players: mem.map((m, i) => {
+      const pd = PLAYER(m.id);
+      let techs = pd.moves.slice().sort((a, b) => a[1] - b[1]).map(x => x[0]).filter(id => TECH(id));
+      techs = [...new Set(techs)].slice(0, nTech);
+      const sig = signatureTech(pd); if (sig != null && !techs.includes(sig)) techs[0] = sig;
+      const gkt = keeperTech(pd, techs); if (gkt != null) techs.unshift(gkt);
+      const sprite = Object.assign({ file: m.file, row: m.row }, t.kit && m.role !== 'POR' ? { kit: t.kit } : {});
+      return buildMatchPlayer(m.id, m.role, k => Math.round(pd.ie[k] * factor), techs, rowBase + i, pos[i], sprite);
+    }),
   };
 }
 
