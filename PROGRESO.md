@@ -32,10 +32,14 @@ subida a GitHub pendiente de decisión del usuario). Diagnóstico en `AUDITORIA.
 - **Pendiente:** P12 (mando) sin probar por falta de hardware; que el usuario escuche el audio de verdad (solo se ha
   medido la señal); efectos de sonido auténticos (no existen en el ZIP); licencia propia del código (sin elegir);
   permiso del autor del HTML de referencia.
-- **Siguiente paso exacto:** según la respuesta del usuario sobre GitHub: (1) si da acceso de escritura y acepta los
-  riesgos → `git remote add origin …`, revisar el correo de los commits, `git push -u origin main --tags`;
-  (2) si no → seguir en local. Después, Fase 6 (funciones nuevas) solo con su aprobación: modo roguelike (plan en §9),
-  duelos estilo DS.
+- **Decisión del usuario sobre GitHub (2026-10-21):** repositorio **privado** y subir código + documentación (sin
+  recursos de terceros, que ya están fuera de Git); **mantener** el correo `dgonmor428@g.educaand.es` en los commits.
+  Remoto `origin` ya configurado: `https://github.com/Smaricraft/Inazuma-Eleven-Rogue-Fan-Game.git`.
+- **Siguiente paso exacto:** cuando el usuario confirme que (1) puso el repositorio en privado y (2) dio acceso de
+  escritura a `dgonmor428` (y se aceptó la invitación), comprobar con
+  `gh api repos/Smaricraft/Inazuma-Eleven-Rogue-Fan-Game --jq '{private, permissions}'` que `private` es `true` y
+  `push` es `true`; **solo entonces** `git push -u origin main --tags` desde `game/`. Si sigue público, NO subir.
+  Después, Fase 6 (funciones nuevas) solo con su aprobación: modo roguelike (plan en §9), duelos estilo DS.
 - Las secciones 1–12 describen la sesión 1; lo que contradiga a esta sección está superado.
 
 ## 1. Objetivo general
