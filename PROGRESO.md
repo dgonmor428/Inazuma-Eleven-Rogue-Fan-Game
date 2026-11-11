@@ -134,8 +134,8 @@ el responsable dijo que pediría permiso al autor del HTML antes de hacer públi
 **Fase 8 hecha (2026-11-11, v0.4.0): control táctil y batallas con menú.** A petición del responsable (no le
 gustaba el control con teclado) el partido pasa a jugarse solo con ratón/dedo y las disputas se resuelven con
 menús como en la consola. Decisiones suyas: PT como en el original, quitar teclado y mando del partido, órdenes
-a cualquier jugador propio, y de móvil solo que responda el dedo. **No está publicado en Vercel:** la web sigue
-en la v0.3.0 hasta que el responsable lo pruebe en local y dé el visto bueno (`npm run publicar`).
+a cualquier jugador propio, y de móvil solo que responda el dedo. **Publicado en Vercel el 2026-11-11** a petición
+del responsable (https://inazuma-eleven-rogue.vercel.app sirve la v0.4.0; 9/9 pruebas E2E contra la web).
 
 **Siguiente paso:** esperar su opinión tras jugar (ritmo de las batallas, dificultad, PT) y ajustar. Ideas
 pendientes de aprobación: disposición para teléfonos, tiros al primer toque, supertácticas, equipos especiales,
@@ -149,8 +149,8 @@ cadenas y modo infinito del HTML de referencia.
   roguelike, colección, gacha y plantilla → `v0.3.0` (copia en `../backups/2026-10-21_v0.3.0/`). Fase 7: publicado
   en Vercel.
 
-- **Sesión 3 (2026-11-11):** control solo con ratón/dedo, batallas con menú, PT y afinidades → `v0.4.0`
-  (sin publicar en Vercel, a la espera de la prueba del responsable).
+- **Sesión 3 (2026-11-11):** control solo con ratón/dedo, batallas con menú, PT y afinidades → `v0.4.0`,
+  publicada en Vercel.
 
 ## 9. Qué leer primero al volver
 

@@ -264,6 +264,7 @@ test('modo roguelike: victoria, recompensa, derrota, guardar y continuar', async
   assert.equal(run0.schedule.length, 6); assert.equal(run0.lives, 2); assert.equal(run0.schedule[5], 'Zeus');
   // Partido 1: victoria
   await key(p, 'Enter', 500); await key(p, 'Enter', 200);    // jugar → VS → empezar
+  await p.waitForFunction(() => window.__ie.match && !window.__ie.match.loading, null, { timeout: 15000 });   // por red los sprites tardan
   assert.equal(await p.evaluate(() => window.__ie.match && window.__ie.match.p.golden), true);
   await forceEnd(1);
   await waitText('VICTORIA', 20000); await p.waitForTimeout(500);
