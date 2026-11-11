@@ -17,6 +17,6 @@ export const MENU_ITEMS = () => [
   { id: 'gacha', label: 'Gacha', badge: profile().tickets + ' tickets', desc: 'Gasta tickets y consigue nuevos jugadores.', ill: 'ill28', go: () => go(Gacha) },
   { id: 'squad', label: 'Plantilla', badge: Object.keys(profile().coll).length + ' jug.', desc: 'Tu colección: entrena y elige tu equipo.', ill: 'ill23', go: () => go(Squad) },
   { id: 'music', label: 'Sala de música', desc: 'Escucha las 56 pistas originales.', ill: 'ill15', go: () => go(Jukebox) },
-  { id: 'settings', label: 'Ajustes', desc: 'Volumen, pantallas, partido y controles.', ill: 'bg_team', go: () => go(Settings) },
+  { id: 'settings', label: 'Ajustes', desc: 'Volumen, pantallas, partido y cómo se juega.', ill: 'bg_team', go: () => go(Settings) },
   { id: 'info', label: 'Información', desc: 'Recursos auténticos usados y los que faltan.', ill: 'ill31', go: () => go(Info) },
 ];

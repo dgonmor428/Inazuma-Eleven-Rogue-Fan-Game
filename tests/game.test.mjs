@@ -98,7 +98,7 @@ test('roguelike: los equipos del partido son jugables (partido completo IA contr
     const teams = Run.matchTeams(run);
     assert.equal(teams.A.players.length, 5); assert.equal(teams.B.players.length, 5);
     const s = createMatch({ minutes: 0.5, difficulty: run.diff, allAI: true, golden: true, seed: 3 }, teams);
-    let n = 0; while (!s.over && n++ < 60 * 200) { update(s, { move: { x: 0, y: 0 }, pressed: new Set() }, 1 / 60); s.events.length = 0; }
+    let n = 0; while (!s.over && n++ < 60 * 200) { update(s, 1 / 60); s.events.length = 0; }
     assert.ok(s.over, st);
   }
 });

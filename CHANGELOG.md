@@ -1,5 +1,29 @@
 # Cambios
 
+## 0.4.0 — 2026-11-11 (control táctil y batallas con menú)
+
+### Cambiado
+- **El partido se juega solo con ratón o dedo**, como con el lápiz de la consola: arrastrar desde un jugador dibuja
+  su trayectoria (línea verde), tocar a un compañero o un punto del campo es un pase, tocar la portería rival abre
+  el menú de tiro y tocar al rival con balón manda a tu jugador más cercano a por él. Botón de pausa en pantalla.
+  Se quitan el teclado y el mando del partido (los menús siguen aceptándolos).
+- **Batallas con menú** en lugar de regates y entradas en tiempo real: regate (seguro, arriesgado o supertécnica),
+  entrada (segura, arriesgada o supertécnica de bloqueo), tiro (normal o supertécnica) y parada (despeje o
+  supertécnica). Barra de 5 segundos; si se agota, se elige al azar. La pantalla de arriba muestra a los dos
+  jugadores con su elemento, PT y valor de batalla.
+- **PT** en lugar de recargas: cada supertécnica gasta PT del jugador y no se recuperan en el partido. Coste: el de
+  los datos, o un ajuste según la potencia si la técnica no lo trae. PT máximos: valor propio (80 + media de las
+  estadísticas), porque los datos no los incluyen.
+- **Afinidades** del manual del juego: Viento > Montaña > Fuego > Bosque > Viento (±10 % del valor de batalla y una
+  pequeña ventaja en los tiros a puerta).
+- La cámara sigue al balón; los compañeros fuera de pantalla aparecen como marcas en el borde.
+- Habilidad «Ultratécnica» del roguelike: ahora abarata las técnicas un 20 % (antes acortaba la recarga).
+- Ajustes: desaparecen «Control», «Supertécnicas» y «Cambio automático»; «Controles» pasa a ser «Cómo se juega».
+
+### Notas
+- Diseño y fuentes consultadas: `docs/2026-11-11-control-tactil-y-batallas.md`.
+- Sin hacer todavía: adaptar la disposición de las pantallas a teléfonos, tiros al primer toque y supertácticas.
+
 ## 0.3.0 — 2026-10-21 (modo roguelike, gacha y plantilla)
 
 ### Añadido

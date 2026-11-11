@@ -9,10 +9,7 @@ const DEFAULTS = {
   teamThemes: true,      // los rivales con tema propio suenan con su música
   minutes: 4,            // duración total del partido (dos partes)
   difficulty: 'medio',   // facil | medio | dificil
-  control: 'teclado',    // teclado | raton
-  techMode: 'boton',     // boton | auto
   slowmo: true,
-  autoSwitch: true,
 };
 
 export const settings = Object.assign({}, DEFAULTS, load('ajustes', {}));

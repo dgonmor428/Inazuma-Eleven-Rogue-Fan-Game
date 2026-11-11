@@ -50,7 +50,7 @@ const key = async (p, k, ms = 350) => { await p.keyboard.press(k); await p.waitF
 async function toMatch(p) {
   await key(p, 'Enter', 500); await key(p, 'ArrowDown', 100);   // menú: «Partido amistoso» es la segunda opción
   await key(p, 'Enter', 500); await key(p, 'Enter', 500); await key(p, 'Enter', 200);
-  await p.waitForFunction(() => window.__ie.match && !window.__ie.match.loading && window.__ie.match.view.cam, null, { timeout: 15000 });
+  await p.waitForFunction(() => window.__ie.match && !window.__ie.match.loading && window.__ie.match.view.cam && !window.__ie.match.s.pause, null, { timeout: 15000 });
 }
 
 test('la consola cabe en distintas ventanas', async () => {
@@ -64,7 +64,21 @@ test('la consola cabe en distintas ventanas', async () => {
   }
 });
 
-test('partido: fotogramas, teclado, final, revancha, pausa y abandono', async () => {
+// Utilidades del partido: estado del motor y posición en la ventana de un punto del campo o de un jugador
+const st = (p, f, arg) => p.evaluate(f, arg);
+const at = (p, x, y) => p.evaluate(([x, y]) => window.__ie.match.clientOf(x, y), [x, y]);
+const body = (p, id) => p.evaluate(id => { const S = window.__ie.match, q = S.s.players.find(o => o.id === id), c = S.clientOf(q.x, q.y), k = document.querySelector('#scrBot canvas').getBoundingClientRect().height / 192; return { x: c.x, y: c.y - 12 * k }; }, id);
+// Coloca una jugada: tu jugador con el balón en (x, y), rivales de campo lejos y sin batalla pendiente
+const setup = (p, x, y) => p.evaluate(([x, y]) => {
+  const S = window.__ie.match, s = S.s, h = s.players.find(q => q.team === 'A' && q.role === 'DEL') || s.players.find(q => q.team === 'A' && q.role !== 'POR');
+  s.pause = null; s.decision = null; s.tech = null; s.ball.setPiece = null; s.ball.shot = null;
+  for (const o of s.players) { o.stun = 0; o.order = null; o.duelCd = 0; if (o.team === 'B' && o.role !== 'POR') { o.x = 2; o.y = 50; o.duelCd = 99; } }
+  h.x = x; h.y = y; h.vx = h.vy = 0; s.ball.owner = h; s.ball.lastTeam = 'A'; s.controlledId = h.id;
+  S.view.cam = null; S.view.camV = { x: 0, y: 0 };
+  return h.id;
+}, [x, y]);
+
+test('partido con ratón: trayectoria, pase, tiro con menú, batalla, pausa, final y abandono', async () => {
   const p = await newPage();
   await toMatch(p);
   const perf = await p.evaluate(async () => {
@@ -73,16 +87,70 @@ test('partido: fotogramas, teclado, final, revancha, pausa y abandono', async ()
     return { fps: n / 3, avance: t0 - S.s.time };
   });
   assert.ok(perf.fps >= 50, 'fps bajos: ' + perf.fps);
-  assert.ok(perf.avance > 2, 'el reloj no avanza: ' + perf.avance);
-  // el partido es aleatorio: se le da el balón a tu jugador y se aparta a los rivales para que el tiro sea seguro
-  await p.evaluate(() => { const s = window.__ie.match.s, me = s.players.find(q => q.id === s.controlledId); for (const o of s.players) if (o.team === 'B') o.stun = 3; s.ball.owner = me; s.pause = null; });
-  await p.keyboard.down('KeyL'); await p.waitForTimeout(500); await p.keyboard.up('KeyL'); await p.waitForTimeout(300);
-  assert.ok(await p.evaluate(() => window.__ie.match.s.stats.A.shots + window.__ie.match.s.stats.B.shots) >= 1, 'no se registró ningún tiro');
-  await p.screenshot({ path: join(OUT, 'partido.png') });
+  assert.ok(perf.avance > 1, 'el reloj no avanza: ' + perf.avance);
+  assert.ok(await p.locator('#scrBot .pausebtn').count(), 'falta el botón de pausa');
+  // 1) Arrastrar desde un jugador dibuja su trayectoria y el jugador la recorre
+  const hid = await setup(p, 17, 28);
+  const mate = await st(p, hid => { const s = window.__ie.match.s, m = s.players.filter(q => q.team === 'A' && q.role !== 'POR' && q.id !== hid).sort((a, b) => Math.hypot(a.x - 17, a.y - 28) - Math.hypot(b.x - 17, b.y - 28))[0]; m.x = 12; m.y = 31; m.vx = m.vy = 0; return m.id; }, hid);
+  await p.waitForTimeout(250);
+  const m0 = await body(p, mate), end = await at(p, 22, 34);
+  await p.mouse.move(m0.x, m0.y); await p.mouse.down();
+  for (let i = 1; i <= 8; i++) await p.mouse.move(m0.x + (end.x - m0.x) * i / 8, m0.y + 12 + (end.y - m0.y - 12) * i / 8);
+  assert.ok(await st(p, () => { const d = window.__ie.match.view.drag; return d && d.pts.length > 2; }), 'no se dibuja la línea al arrastrar');
+  await p.screenshot({ path: join(OUT, 'partido_trayectoria.png') });
+  await p.mouse.up();
+  assert.ok(await st(p, id => { const q = window.__ie.match.s.players.find(o => o.id === id); return !!(q.order && q.order.path); }, mate), 'el arrastre no dio la orden');
+  await p.waitForFunction(id => { const q = window.__ie.match.s.players.find(o => o.id === id); return Math.hypot(q.x - 22, q.y - 34) < 2.5; }, mate, { timeout: 8000 });
+  // 2) Clic en un compañero: pase
+  await setup(p, 17, 28);
+  await st(p, id => { const q = window.__ie.match.s.players.find(o => o.id === id); q.x = 11; q.y = 30; q.vx = q.vy = 0; }, mate);
+  await p.waitForTimeout(250);
+  const m1 = await body(p, mate);
+  await p.mouse.click(m1.x, m1.y);
+  assert.equal(await st(p, () => window.__ie.match.s.ball.intended), mate, 'el clic en un compañero no fue un pase');
+  await p.waitForFunction(id => { const o = window.__ie.match.s.ball.owner; return o && o.id === id; }, mate, { timeout: 5000 });
+  // 3) Clic en la portería rival: menú de tiro; se elige «Tiro normal»
+  await setup(p, 17, 9);
+  await p.waitForTimeout(400);
+  const goal = await at(p, 18.5, -0.8);
+  await p.mouse.click(goal.x, goal.y);
+  await p.waitForSelector('#scrBot .dec', { timeout: 3000 });
+  assert.ok((await bot(p)).includes('TIRO'), 'el menú no es el de tiro');
+  await p.waitForTimeout(300);
+  await p.screenshot({ path: join(OUT, 'partido_menu_tiro.png') });
+  const shots = await st(p, () => window.__ie.match.s.stats.A.shots);
+  await p.locator('#scrBot .dec .btn', { hasText: 'Tiro normal' }).click();
+  assert.equal(await st(p, () => window.__ie.match.s.stats.A.shots), shots + 1, 'no salió el tiro');
+  assert.equal(await p.locator('#scrBot .dec').count(), 0, 'el menú no se cerró');
+  // 4) Batalla de regate: menú con barra de tiempo; al agotarse se elige al azar
+  await p.waitForTimeout(600);
+  await setup(p, 17, 26);
+  await st(p, () => { const s = window.__ie.match.s, h = s.ball.owner, r = s.players.find(q => q.team === 'B' && q.role !== 'POR'); r.duelCd = 0; r.x = h.x; r.y = h.y - 1; });
+  await p.waitForSelector('#scrBot .dec', { timeout: 3000 });
+  assert.ok((await bot(p)).includes('REGATE') && (await bot(p)).includes('Regate seguro') && (await bot(p)).includes('Regate arriesgado'));
+  await p.waitForTimeout(700);
+  const bar = await st(p, () => parseFloat(document.querySelector('#scrBot .dbar i').style.width));
+  assert.ok(bar < 95 && bar > 50, 'la barra de tiempo no baja: ' + bar);
+  await p.screenshot({ path: join(OUT, 'partido_batalla.png') });
+  const duels = await st(p, () => window.__ie.match.s.stats.A.duels);
+  await p.waitForFunction(() => !window.__ie.match.s.decision, null, { timeout: 8000 });
+  assert.equal(await st(p, () => window.__ie.match.s.stats.A.duels), duels + 1, 'el tiempo agotado no resolvió la batalla');
+  // 5) Pausa con el botón de la pantalla y vuelta
+  await p.locator('#scrBot .pausebtn').click(); await p.waitForTimeout(200);
+  assert.ok((await bot(p)).includes('PAUSA'), 'el botón de pausa no pausa');
+  const t0 = await st(p, () => window.__ie.match.s.time); await p.waitForTimeout(500);
+  assert.equal(await st(p, () => window.__ie.match.s.time), t0, 'el reloj avanza en pausa');
+  await p.locator('#scrBot .btn', { hasText: 'Continuar' }).click(); await p.waitForTimeout(300);
+  assert.ok(await p.locator('#scrBot .pausebtn').count(), 'tras la pausa falta el botón');
+  // El teclado ya no juega: ni L chuta ni P pausa
+  const sh2 = await st(p, () => window.__ie.match.s.stats.A.shots);
+  await p.keyboard.press('KeyL'); await p.keyboard.press('KeyP'); await p.waitForTimeout(200);
+  assert.ok(!(await bot(p)).includes('PAUSA'));
+  assert.equal(await st(p, () => window.__ie.match.s.stats.A.shots), sh2);
   // fin de las dos partes
-  await p.evaluate(() => { window.__ie.match.s.time = 0.2; });
+  await p.evaluate(() => { const s = window.__ie.match.s; s.decision = null; s.time = 0.2; });
   await p.waitForFunction(() => window.__ie.match.s.half === 2 && !window.__ie.match.s.pause, null, { timeout: 20000 });
-  await p.evaluate(() => { window.__ie.match.s.time = 0.2; });
+  await p.evaluate(() => { const s = window.__ie.match.s; s.decision = null; s.time = 0.2; });
   await p.waitForFunction(() => document.querySelector('#scrBot .ui').innerText.includes('RESULTADO'), null, { timeout: 20000 });
   await p.waitForTimeout(500);   // deja terminar el fundido de entrada
   await p.screenshot({ path: join(OUT, 'resultado.png') });
@@ -95,12 +163,52 @@ test('partido: fotogramas, teclado, final, revancha, pausa y abandono', async ()
   await p.waitForTimeout(200);
   assert.ok((await bot(p)).includes('PAUSA'), 'no se pausó al ocultar la pestaña');
   await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
-  const t1 = await p.evaluate(() => window.__ie.match.s.time); await p.waitForTimeout(600);
-  assert.equal(await p.evaluate(() => window.__ie.match.s.time), t1, 'el reloj avanza en pausa');
   // abandonar
-  await key(p, 'ArrowDown', 100); await key(p, 'ArrowDown', 100); await key(p, 'Enter', 200);
+  await p.locator('#scrBot .btn', { hasText: 'Abandonar' }).click();
   await p.waitForFunction(() => document.querySelector('#scrBot .ui').innerText.includes('Abandono'), null, { timeout: 15000 });
   await p.context().close();
+});
+
+test('partido con el dedo (pantalla táctil): pase, trayectoria y menú de parada', async () => {
+  const ctx = await browser.newContext({ hasTouch: true, viewport: { width: 1280, height: 720 } });
+  const p = await ctx.newPage();
+  p.on('console', m => { if (m.type() === 'error') errores.push(m.text()); });
+  p.on('pageerror', e => errores.push('pageerror: ' + e.message));
+  await p.goto(base); await p.waitForFunction(() => document.getElementById('boot').hidden);
+  await toMatch(p);
+  const hid = await setup(p, 17, 28);
+  const mate = await st(p, hid => { const s = window.__ie.match.s, m = s.players.find(q => q.team === 'A' && q.role !== 'POR' && q.id !== hid); m.x = 22; m.y = 30; m.vx = m.vy = 0; return m.id; }, hid);
+  await p.waitForTimeout(250);
+  const m1 = await body(p, mate);
+  await p.touchscreen.tap(m1.x, m1.y);
+  assert.equal(await st(p, () => window.__ie.match.s.ball.intended), mate, 'tocar a un compañero no fue un pase');
+  // Arrastre con el dedo (eventos táctiles reales por CDP)
+  await setup(p, 17, 28);
+  await st(p, id => { const q = window.__ie.match.s.players.find(o => o.id === id); q.x = 12; q.y = 31; q.vx = q.vy = 0; }, mate);
+  await p.waitForTimeout(250);
+  const a = await body(p, mate), e = await at(p, 21, 35);
+  const cdp = await ctx.newCDPSession(p), touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+  await touch('touchStart', a.x, a.y);
+  for (let i = 1; i <= 8; i++) await touch('touchMove', a.x + (e.x - a.x) * i / 8, a.y + (e.y - a.y) * i / 8);
+  await touch('touchEnd');
+  assert.ok(await st(p, id => { const q = window.__ie.match.s.players.find(o => o.id === id); return !!(q.order && q.order.path && q.order.path.length > 2); }, mate), 'el arrastre con el dedo no dio la orden');
+  // Te chutan: menú de parada; se toca «Despeje»
+  await st(p, () => {
+    const s = window.__ie.match.s, r = s.players.find(q => q.team === 'B' && q.role !== 'POR'), g = s.players.find(q => q.team === 'A' && q.role === 'POR');
+    s.pause = null; s.decision = null;
+    for (const o of s.players) if (o.team === 'A' && o.role !== 'POR') { o.x = 2; o.y = 2; o.duelCd = 99; o.order = null; }
+    r.x = 17; r.y = 44; r.duelCd = 0; r.stun = 0; s.ball.setPiece = null; s.ball.owner = r; s.ball.lastTeam = 'B';
+    s.ball.owner = null; Object.assign(s.ball, { x: 17, y: 45, z: 0.5, vx: 2, vy: 14, vz: 1, shot: { team: 'B', by: r.id, power: 60, tech: null, charged: false, resolved: false, dist: 8 } });
+    g.gkTech = null;
+  });
+  await p.waitForSelector('#scrBot .dec', { timeout: 3000 });
+  assert.ok((await bot(p)).includes('PARADA') && (await bot(p)).includes('Despeje'));
+  await p.waitForTimeout(300);
+  await p.screenshot({ path: join(OUT, 'partido_menu_parada.png') });
+  await st(p, () => { window.__dec = window.__ie.match.s.decision; });
+  await p.locator('#scrBot .dec .btn', { hasText: 'Despeje' }).tap();
+  await p.waitForFunction(() => window.__ie.match.s.decision !== window.__dec, null, { timeout: 2000 });   // puede abrirse otra enseguida si vuelven a chutar
+  await ctx.close();
 });
 
 test('guardado dañado: una sola copia y aviso inmediato', async () => {

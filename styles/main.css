@@ -33,7 +33,24 @@ button { font: inherit; color: inherit; }
 .scr .ui { position: absolute; inset: 0; overflow: hidden; }
 .scr .ui:empty { pointer-events: none; }
 #scrBot { cursor: default; }
-#scrBot.aim { cursor: crosshair; }
+#scrBot.aim { cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; }
+
+/* ---------- Partido: capa sobre el campo (pausa y menu de batalla) ---------- */
+.mui { position: absolute; inset: 0; pointer-events: none; }
+.mui > * { pointer-events: auto; }
+.pausebtn { position: absolute; right: 3px; top: 3px; width: 19px; height: 15px; padding: 1px 0 0; font: inherit; cursor: pointer; text-align: center;
+  background: var(--navy); color: var(--chalk); border: 1px solid var(--ink); box-shadow: 0 0 0 1px var(--line); opacity: .85; }
+.pausebtn:hover { background: var(--orange); opacity: 1; }
+.dec { position: absolute; left: 3px; right: 3px; bottom: 3px; padding: 3px; cursor: default;
+  background: rgba(24, 32, 65, .94); border: 1px solid var(--ink); box-shadow: 0 0 0 1px var(--line); animation: fadeIn .12s steps(3) both; }
+.dect { white-space: nowrap; overflow: hidden; height: 13px; line-height: 13px; }
+.dbar { height: 5px; margin: 2px 0 3px; background: #0a1230; border: 1px solid var(--ink); }
+.dbar i { display: block; height: 100%; width: 100%; background: var(--yellow); }
+.dbar i.low { background: #e04a3a; }
+.dopts { display: grid; grid-template-columns: 1fr; gap: 3px; padding: 1px; }
+.dopts.two { grid-template-columns: 1fr 1fr; }
+.dopts .btn { min-height: 16px; padding: 2px 4px 1px; }
+.dopts .btn:not([aria-disabled="true"]):hover { background: linear-gradient(var(--orange) 0 62%, var(--orange-d) 62%); color: var(--sky-t); }
 
 #boot { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 24px/1 var(--font); color: var(--gold); }
 #boot.err { color: #ff8a7a; font-size: 18px; line-height: 24px; max-width: 80vw; text-align: center; }

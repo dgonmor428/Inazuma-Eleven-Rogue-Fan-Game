@@ -1,8 +1,9 @@
 // Pantalla superior durante el partido: marcador, radar del campo completo,
-// ficha del jugador que controlas (retrato, técnicas y recarga) y crónica.
+// ficha del jugador destacado (retrato, PT, técnicas y su coste), panel de batalla y crónica.
 import { W, H } from '../core/console.js';
 import { ELEM_LABEL, ROLE_SHORT } from '../data/catalog.js';
-import { F, controlled, contextTech, possession } from './engine.js';
+import { F, controlled, possession } from './engine.js';
+import { techCost, canPay, affinity } from './battle.js';
 import { text, rect, frame, bar, fitText, textWidth, bigText } from '../gfx/pixel.js';
 import { readyFace, readyCrest, readyUi } from '../gfx/assets.js';
 import { ELEM_HEX } from '../gfx/palette.js';
@@ -30,8 +31,8 @@ export class MatchHud {
     rect(g, 0, 0, W, H, '#29295a');
     if (bg) for (let y = 0; y < H; y += bg.height) g.drawImage(bg, 0, y);
     this.drawScore(g);
-    this.drawRadar(g, 5, 33);
-    this.drawPlayer(g, 86, 33);
+    if (s.decision) this.drawBattle(g, s.decision);
+    else { this.drawRadar(g, 5, 33); this.drawPlayer(g, 86, 33); }
     this.drawLog(g);
   }
 
@@ -89,24 +90,51 @@ export class MatchHud {
     const ec = ELEM_HEX[me.elem] || '#bbb';
     rect(g, tx + 21, y0 + 15, textWidth(g, ELEM_LABEL[me.elem]) + 6, 11, '#101010'); rect(g, tx + 22, y0 + 16, textWidth(g, ELEM_LABEL[me.elem]) + 4, 9, ec);
     text(g, ELEM_LABEL[me.elem], tx + 24, y0 + 24, { color: '#101010', outline: null });
-    // Aguante
-    text(g, 'Aguante', tx, y0 + 38, { color: '#ffb44a' });
-    bar(g, tx, y0 + 42, pw - 64, 4, me.stamina, me.tired ? '#e04a3a' : '#7ee36a');
-    // Técnicas con su recarga
-    const ctx = contextTech(s, me);
+    // Aguante y PT
+    text(g, 'Aguante', tx, y0 + 37, { color: '#ffb44a' });
+    bar(g, tx + 44, y0 + 32, pw - 108, 4, me.stamina, me.tired ? '#e04a3a' : '#7ee36a');
+    text(g, 'PT ' + me.tp, tx, y0 + 49, { color: '#ffb44a' });
+    bar(g, tx + 44, y0 + 44, pw - 108, 4, me.tp / me.tpMax, '#6fe3ff');
+    // Técnicas con su coste en PT (apagadas si no alcanza)
     let ty = y0 + 66;
     if (!me.techs.length) text(g, 'Sin supertécnicas', x0 + 6, ty, { color: '#bdf6ff' });
     for (const t of me.techs.slice(0, 3)) {
-      const cdFrac = t.cd ? (me.cd[t.id] || 0) / t.cd : 0, ready = cdFrac <= 0, sel = ctx && ctx.tech.id === t.id;
-      rect(g, x0 + 4, ty - 10, pw - 8, 15, sel ? '#ffe81a' : '#101010');
+      const ready = canPay(me, t);
+      rect(g, x0 + 4, ty - 10, pw - 8, 15, '#101010');
       rect(g, x0 + 5, ty - 9, pw - 10, 13, ready ? '#294a83' : '#182041');
       rect(g, x0 + 6, ty - 8, 11, 11, ELEM_HEX[t.elem] || '#bbb');
       text(g, TYPE_ICON[t.type] || '?', x0 + 12, ty + 1, { align: 'center', color: '#101010', outline: null });
-      text(g, fitText(g, t.name, pw - 48), x0 + 20, ty + 1, { color: ready ? '#ffffff' : '#8a96b0', outline: null });
-      if (!ready) bar(g, x0 + pw - 24, ty - 4, 16, 3, 1 - cdFrac, '#ffb44a');
-      else text(g, String(t.power), x0 + pw - 8, ty + 1, { align: 'right', color: '#ffe81a', outline: null });
+      text(g, fitText(g, t.name, pw - 52), x0 + 20, ty + 1, { color: ready ? '#ffffff' : '#8a96b0', outline: null });
+      text(g, String(techCost(me, t)), x0 + pw - 8, ty + 1, { align: 'right', color: ready ? '#6fe3ff' : '#8a96b0', outline: null });
       ty += 16;
     }
+  }
+
+  // Batalla: tu jugador contra el rival, con elemento, PT, valor de batalla y ventaja de afinidad
+  drawBattle(g, d) {
+    const y0 = 33, title = { regate: '¡BATALLA! Regate', entrada: '¡BATALLA! Entrada', tiro: 'TIRO A PUERTA', parada: '¡TE CHUTAN!' }[d.role];
+    rect(g, 4, y0 - 2, W - 8, 108, '#101010'); rect(g, 5, y0 - 1, W - 10, 106, 'rgba(24,32,65,0.92)');
+    text(g, title, W / 2, y0 + 11, { align: 'center', color: '#ffe81a' });
+    const side = (p, x, val, col, right) => {
+      if (!p) return;
+      const face = readyFace(p.sprite), fx = right ? x + 62 : x;
+      rect(g, fx, y0 + 16, 50, 50, '#101010'); rect(g, fx + 1, y0 + 17, 48, 48, col);
+      if (face) g.drawImage(face, 8, p.sprite.row * 64 + 4, 48, 48, fx + 1, y0 + 17, 48, 48);
+      const tx = right ? x + 58 : x + 54, al = right ? 'right' : 'left';
+      text(g, fitText(g, p.name, 58), tx, y0 + 27, { align: al, color: '#ffffff' });
+      const el = ELEM_LABEL[p.elem], ew = textWidth(g, el) + 4, ex = right ? tx - ew : tx;
+      rect(g, ex - 1, y0 + 31, ew + 2, 11, '#101010'); rect(g, ex, y0 + 32, ew, 9, ELEM_HEX[p.elem] || '#bbb');
+      text(g, el, ex + 2, y0 + 40, { color: '#101010', outline: null });
+      text(g, 'PT ' + p.tp, tx, y0 + 53, { align: al, color: '#6fe3ff' });
+      g.font = '24px InaPixel';
+      bigText(g, String(val), right ? x + 86 : x + 26, y0 + 92, { align: 'center', color: right ? '#ffc8c0' : '#bde0ff', dirs: 4 });
+    };
+    side(d.p, 8, d.values.mine, '#3f6fc0', false);
+    side(d.opp, W - 120, d.values.theirs, '#c04a3f', true);
+    text(g, 'VS', W / 2, y0 + 46, { align: 'center', color: '#ffb44a' });
+    text(g, 'Valor', W / 2, y0 + 88, { align: 'center', color: '#ffb44a' });
+    const af = d.opp ? affinity(d.p.elem, d.opp.elem) : 0;
+    if (af) text(g, af > 0 ? 'Ventaja de elemento' : 'Desventaja de elemento', W / 2, y0 + 102, { align: 'center', color: af > 0 ? '#7ee36a' : '#ff8a7a' });
   }
 
   drawLog(g) {

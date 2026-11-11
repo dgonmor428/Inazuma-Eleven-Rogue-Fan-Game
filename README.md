@@ -2,8 +2,8 @@
 
 ## ▶ [Jugar ahora en el navegador](https://inazuma-eleven-rogue.vercel.app)
 
-**https://inazuma-eleven-rogue.vercel.app** — no hay que descargar ni instalar nada (navegador de PC; teclado,
-ratón o mando). El progreso se guarda en tu navegador.
+**https://inazuma-eleven-rogue.vercel.app** — no hay que descargar ni instalar nada (navegador de PC; el partido
+se juega con el ratón, o con el dedo en pantallas táctiles). El progreso se guarda en tu navegador.
 
 Recreación no oficial de Inazuma Eleven (Nintendo 3DS / DS) que se juega en un navegador de PC.
 Usa los sprites, retratos, escudos, fondos, fuente y música del ZIP de referencia
@@ -56,24 +56,26 @@ El progreso (colección, monedas, tickets, etapas y el recorrido en curso) se gu
 
 ## Controles
 
-| Acción | Teclado | Mando |
-|---|---|---|
-| Mover | WASD / flechas | Stick / cruceta |
-| Esprint | Mayús | RT |
-| Pase (mantén = fuerte) / entrada sin balón | J | A |
-| Pase al hueco | K | B |
-| Tiro (mantén para cargar, suelta para chutar) | L | X |
-| Supertécnica | Espacio | Y |
-| Cambiar de técnica | U | LT |
-| Regate | I | RB |
-| Cambiar de jugador | Q | LB |
-| Pausa | P / Esc | Start |
-| Menús | flechas + Enter, Esc para volver | cruceta + A / B |
+El partido se juega **solo con el ratón (o el dedo)** en la pantalla de abajo, como con el lápiz de la consola:
 
-**Modo ratón** (Ajustes → Control → Ratón), pensado como el lápiz táctil de la consola, en la pantalla
-de abajo: clic o arrastrar en el campo para mover/conducir, clic en un compañero para pasar (o para
-controlarlo si defiendes), clic mantenido en la portería rival para cargar y soltar el tiro, clic
-derecho para la supertécnica y clic en el rival con balón para hacer una entrada.
+| Gesto | Qué hace |
+|---|---|
+| Arrastrar desde un jugador tuyo | Dibuja una línea verde: el jugador la recorre y luego sigue por su cuenta |
+| Tocar a un compañero (con balón) | Pase a ese compañero (también sirve su marca en el borde si está fuera de pantalla) |
+| Tocar un punto del campo (con balón) | Pase a ese punto; el compañero más cercano va a por él |
+| Tocar la portería rival (con balón) | Menú de tiro: tiro normal o supertécnica; el balón va al lado que tocaste |
+| Tocar al rival que lleva el balón | Tu jugador más cercano va a por él |
+| Botón **II** (arriba a la derecha) | Pausa |
+
+**Batallas.** Cuando tu jugador con balón se cruza con un rival (o al revés), cuando chutas y cuando te chutan,
+el partido se detiene y eliges en un menú: opción segura, arriesgada o una supertécnica. Tienes **5 segundos**
+(la barra amarilla); si se acaba, se elige al azar. Gana más a menudo quien tiene más «valor» (estadísticas +
+opción + ventaja de elemento: Viento > Montaña > Fuego > Bosque > Viento), pero nunca es seguro.
+
+**PT.** Las supertécnicas gastan PT del jugador y no se recuperan durante el partido: si no le quedan, la técnica
+aparece apagada. Tu jugador con balón avanza solo, pero no pasa ni chuta hasta que tú lo digas.
+
+Los menús de fuera del partido se manejan con el ratón o con teclado/mando (flechas + Enter, Esc para volver).
 
 El audio arranca con la primera tecla o clic (los navegadores bloquean el sonido automático).
 
@@ -119,8 +121,8 @@ npm install
 npm run test:e2e
 ```
 
-Comprueban ventanas de varios tamaños, un partido completo con fotogramas reales (fps, teclado, final,
-revancha, pausa automática, abandono), el guardado dañado, el límite de memoria del audio y que no haya
+Comprueban ventanas de varios tamaños, un partido con fotogramas reales manejado con ratón (trayectoria, pase,
+tiro con menú, batalla, pausa, final, revancha, abandono) y con el dedo (eventos táctiles), el guardado dañado, el límite de memoria del audio y que no haya
 errores de consola ni recursos que fallen. Otro navegador: variable `NAVEGADOR` con su ruta.
 
 ## Documentación

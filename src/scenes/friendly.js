@@ -161,7 +161,7 @@ export const PreMatch = {
       title: esc(p.sub || 'PARTIDO'), right: settings.minutes + ' min',
       body: `<div class="grid2"><div class="panel"><div class="gold">${esc(p.names.A)}</div>${row('A')}</div><div class="panel"><div class="gold">${esc(p.names.B)}</div>${row('B')}</div></div>
         <div class="list"><button class="btn big" data-a="go">¡Empezar!</button><button class="btn center" data-a="back">Volver</button></div>`,
-      foot: settings.control === 'raton' ? 'Control: <b>ratón</b> (clic en el campo)' : 'Control: <b>teclado</b> - WASD J K L Espacio',
+      foot: '<b>Arrastra</b> a tus jugadores - <b>toca</b> para pasar o chutar',
     });
     vsCtl = nav(el, { onOk: b => b.dataset.a === 'go' ? go(Match, p) : (p.back ? p.back() : go(Friendly)), onBack: () => (p.back ? p.back() : go(Friendly)) });
   },

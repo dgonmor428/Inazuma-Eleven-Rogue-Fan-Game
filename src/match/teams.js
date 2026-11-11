@@ -69,7 +69,7 @@ export const PASSIVES = {
   'Fuerza veloz': { desc: '+10 a las técnicas de regate', apply: m => { m.bonus.regate = 10; } },
   'Fuerza de tiro': { desc: '+10 a las técnicas de tiro', apply: m => { m.bonus.tiro = 10; } },
   'Fuerza defensiva': { desc: '+10 a las técnicas de bloqueo', apply: m => { m.bonus.bloqueo = 10; } },
-  'Ultratécnica': { desc: 'Las técnicas recargan un 20 % antes', apply: m => { m.bonus.cdMul = 0.8; } },
+  'Ultratécnica': { desc: 'Las técnicas cuestan un 20 % menos de PT', apply: m => { m.bonus.tpMul = 0.8; } },
 };
 
 // Jugador de partido: estadísticas del juego (0–100) → parámetros físicos del motor
@@ -82,6 +82,8 @@ export function buildMatchPlayer(id, role, stat, techs, row, pos, sprite, passiv
     kick: stat('tiro'), control: stat('control'), defense: stat('defensa'), body: stat('fisico'),
     gk: Math.round((stat('defensa') + stat('fisico')) / 2) + (role === 'POR' ? 0 : -25),
     stamDrain: +(1.3 - stat('aguante') / 200).toFixed(2), bonus: {},
+    // PT máximos: valor propio (los datos no los traen), ver docs/2026-11-11-control-tactil-y-batallas.md
+    tpMax: Math.round(80 + ['tiro', 'control', 'defensa', 'fisico', 'rapidez', 'aguante'].reduce((a, k) => a + stat(k), 0) / 6),
     techs: (techs || []).map(TECH).filter(Boolean).map(t => Object.assign({}, t)),
   };
   for (const n of passives) if (PASSIVES[n]) PASSIVES[n].apply(m);

@@ -4,7 +4,7 @@ import { W, H } from '../core/console.js';
 import { GAME } from '../data/catalog.js';
 import { F, controlled } from './engine.js';
 import { PXZ, PW, PH, wx, wy, renderPitch, drawGoal } from './pitch.js';
-import { text, rect, fillEllipse, ellipse, bar, textWidth, bigText } from '../gfx/pixel.js';
+import { text, rect, fillEllipse, ellipse, bar, textWidth, bigText, line } from '../gfx/pixel.js';
 import { ELEM_COL, ELEM_BAND, TEAM_COL } from '../gfx/palette.js';
 import { readyFace } from '../gfx/assets.js';
 
@@ -47,6 +47,9 @@ export class MatchView {
     this.cam = null; this.camV = { x: 0, y: 0 };
     this.anim = new Map(); this.parts = []; this.banner = null; this.cut = null; this.msg = null; this.flash = 0; this.shake = 0;
     this.t = 0;
+    this.drag = null;    // trayectoria que se está dibujando: { id, pts }
+    this.hold = false;   // cámara quieta mientras se dibuja
+    this.edge = [];      // marcas de compañeros fuera de pantalla: { id, x, y }
   }
 
   /* ---------- Eventos del motor → efectos visuales ---------- */
@@ -68,8 +71,12 @@ export class MatchView {
         break;
       }
       case 'save': this.burst(e.x, e.y, 0.8, e.big ? 28 : 12, e.elem || 'neutro', e.big ? 5 : 3); if (e.elem) { this.shake = 0.2; this.flash = 0.12; } break;
-      case 'tackle': if (e.ok) this.burst(e.x, e.y, 0.1, 10, 'polvo', 2.5); break;
-      case 'dribble': this.burst(e.x, e.y, 0.1, 5, 'polvo', 2); break;
+      case 'duel': {
+        this.burst(e.x, e.y, 0.3, e.elem ? 20 : 10, e.elem || 'polvo', e.elem ? 4.5 : 2.5);
+        if (!s.settings.allAI) this.say(e.winner === 'A' ? (e.role === 'regate' ? '¡Regate!' : '¡Balón robado!') : (e.role === 'regate' ? 'Te regatean' : e.loose ? 'Balón suelto' : 'Te la quitan'), 1.1);
+        break;
+      }
+      case 'timeout': this.say('¡Tiempo! Se elige al azar', 1.2); break;
       case 'techStart': {
         const p = s.players.find(q => q.id === e.id);
         this.cut = { name: e.name, elem: e.elem, kind: e.kind, team: e.team, ref: p && p.sprite, who: p && p.name, t: 0, dur: e.quick ? 1.1 : 1.35 };
@@ -78,16 +85,9 @@ export class MatchView {
         break;
       }
       case 'techKick': this.burst(e.x, e.y, 1.2, 30, e.elem, 6); this.shake = 0.2; break;
-      case 'techBurst': this.burst(e.x, e.y, 0.5, 20, e.elem, 5); break;
-      case 'knock': this.burst(e.x, e.y, 0.5, 8, e.elem, 3); break;
-      case 'blockOk': this.burst(e.x, e.y, 0.5, 22, e.elem, 5); break;
       case 'beaten': this.burst(e.x, e.y, 1, 14, e.elem, 4); break;
       case 'end': this.cut = null; this.setBanner('¡FIN DEL PARTIDO!', '#ffe81a', 3); break;
-      case 'msg': this.say(e.text); break;
-      case 'dodgeFail': this.say('¡' + e.name + ' lee el regate!'); break;
       case 'catch': this.say(e.team === 'A' ? 'Tu portero la atrapa' : 'El portero rival la atrapa'); break;
-      case 'dribbleOk': if (e.team === 'A') this.say('¡Regate!'); break;
-      case 'clear': break;
     }
   }
   setBanner(txt, color, dur, small) { if (txt) this.banner = { txt, color, t: 0, dur, small }; }
@@ -103,17 +103,17 @@ export class MatchView {
 
   /* ---------- Cámara ---------- */
   focus() {
-    const s = this.s, me = controlled(s) || s.players[0], b = s.ball;
+    const s = this.s, b = s.ball, d = s.decision;
     if (this.cut && this.cut.t < this.cut.dur && s.tech) return { x: s.tech.p.x, y: s.tech.p.y, fast: true };
     if (s.ball.shot && s.ball.shot.tech && !s.ball.shot.resolved) return { x: b.x, y: b.y, fast: true };
-    if (s.settings.allAI) return { x: b.x, y: b.y };
-    const w = b.owner ? (b.owner === me ? 0 : 0.35) : 0.65;
-    let x = me.x + (b.x - me.x) * w, y = me.y + (b.y - me.y) * w;
-    const bv = b.owner ? me : b;
-    x += Math.max(-3, Math.min(3, (bv.vx || 0) * 0.25)); y += Math.max(-4, Math.min(4, (bv.vy || 0) * 0.3));
-    return { x, y };
+    // Menú de batalla: los dos jugadores quedan en la mitad de arriba (el menú ocupa la de abajo)
+    if (d) return { x: d.opp && d.role !== 'tiro' ? (d.p.x + d.opp.x) / 2 : d.p.x, y: (d.role === 'tiro' || !d.opp ? d.p.y : (d.p.y + d.opp.y) / 2) + 3.2, fast: true };
+    // La cámara sigue al balón, un poco adelantada hacia donde va
+    const bv = b.owner || b;
+    return { x: b.x + Math.max(-3, Math.min(3, (bv.vx || 0) * 0.25)), y: b.y + Math.max(-4, Math.min(4, (bv.vy || 0) * 0.3)) };
   }
   updateCamera(dt) {
+    if (this.hold && this.cam) { this.camV.x = this.camV.y = 0; return; }
     const f = this.focus();
     const tx = wx(f.x) - W / 2, ty = wy(f.y) - H / 2 - 14;   // el jugador queda algo por debajo del centro: se ve más campo por delante
     if (!this.cam) { this.cam = { x: tx, y: ty }; }
@@ -146,6 +146,7 @@ export class MatchView {
     // Sombras y aros primero (en el suelo)
     for (const e of ents) if (e.p) this.drawGround(g, e.p, cx, cy);
     this.drawBallShadow(g, cx, cy);
+    this.drawPaths(g, cx, cy);
     for (const e of ents) {
       if (e.p) this.drawPlayer(g, e.p, cx, cy, dt);
       else if (e.ball) this.drawBall(g, cx, cy);
@@ -171,10 +172,9 @@ export class MatchView {
     const s = this.s, [di, flip] = dirOf(p.facing);
     let f = ANIM.stand[di], down = false;
     const techP = s.tech && s.tech.p === p, spd = Math.hypot(p.vx, p.vy);
-    if (p.stun > 0.3 && !p.tackle && !p.dash) { down = true; f = ANIM.stand[2]; }
-    else if (p.tackle || (p.dash && p.dash.tech.type === 'bloqueo')) f = ANIM.run[di][(Math.floor(this.t / 0.07) % 2) * 4 + 1];
+    if (p.stun > 0.3) { down = true; f = ANIM.stand[2]; }
     else if (p.kickT > 0) f = ANIM.kick[di][1];
-    else if (techP || (p.windup && typeof p.windup === 'object') || (s.shoot.charging && p.id === s.controlledId)) f = ANIM.kick[di][0];
+    else if (techP || p.windup) f = ANIM.kick[di][0];
     else if (spd > 0.6) {
       // La animación avanza con la distancia recorrida: los pies no patinan
       let a = (this.anim.get(p.id) || 0) + dt * spd * 13 * s.speed * (s.slowK || 1);
@@ -200,15 +200,9 @@ export class MatchView {
     } else {
       g.translate(x, y - z);
       if (flip) g.scale(-1, 1);
-      if (p.dash && !p.dash.tech.plain && Math.floor(this.t * 20) % 2) g.filter = 'brightness(1.6)';
       g.drawImage(this.sheet, sx, sy, 48, 48, -24, -43, 48, 48);
     }
     g.restore();
-    // Estela de la carga/entrada: un fantasma detrás
-    if (p.tackle) {
-      g.save(); g.globalAlpha = 0.3; g.translate(Math.round(x - Math.cos(p.aim) * 8), Math.round(y - Math.sin(p.aim) * 5)); if (flip) g.scale(-1, 1);
-      g.drawImage(this.sheet, sx, sy, 48, 48, -24, -43, 48, 48); g.restore();
-    }
   }
 
   drawBallShadow(g, cx, cy) {
@@ -241,41 +235,59 @@ export class MatchView {
     if (P.length > 600) P.splice(0, P.length - 600);
   }
 
-  // Cursor sobre tu jugador, nombre, barras de carga y avisos de la IA
+  // Trayectorias: las órdenes en curso (verde) y la que se está dibujando (más clara)
+  drawPaths(g, cx, cy) {
+    const s = this.s;
+    if (s.settings.allAI) return;
+    const poly = (from, pts, c, c2) => {
+      let x0 = Math.round(wx(from.x) - cx), y0 = Math.round(wy(from.y) - cy);
+      for (const q of pts) {
+        const x1 = Math.round(wx(q.x) - cx), y1 = Math.round(wy(q.y) - cy);
+        line(g, x0, y0 + 2, x1, y1 + 2, c2); line(g, x0 + 1, y0 + 1, x1 + 1, y1 + 1, c2); line(g, x0, y0 + 1, x1, y1 + 1, c); line(g, x0, y0, x1, y1, c);
+        x0 = x1; y0 = y1;
+      }
+      ellipse(g, x0, y0, 4, 2, c2); ellipse(g, x0, y0, 3, 1.5, c);
+    };
+    for (const p of s.players) {
+      const o = p.order;
+      if (p.team !== 'A' || !o) continue;
+      if (o.path) poly(p, o.path.slice(o.i), '#4dff3a', '#0e4a0b');
+      else if (o.chase != null) { const h = s.players.find(q => q.id === o.chase); if (h) poly(p, [h], '#ffb44a', '#6a3a08'); }
+    }
+    const d = this.drag;
+    if (d && d.pts.length) { const p = s.players.find(q => q.id === d.id); if (p) poly(p, d.pts, '#9dff7a', '#0e4a0b'); }
+  }
+
+  // Marca sobre el jugador destacado, nombres, aguante y compañeros fuera de la pantalla
   drawMarkers(g, cx, cy) {
-    const s = this.s, me = controlled(s);
+    const s = this.s, me = controlled(s), user = !s.settings.allAI;
+    this.edge.length = 0;
     for (const p of s.players) {
       const x = Math.round(wx(p.x) - cx), y = Math.round(wy(p.y) - cy), top = y - 40 - Math.round(p.z * PXZ);
-      if (p.windup && typeof p.windup === 'object') bar(g, x - 10, top - 6, 20, 2, p.windup.c, p.windup.c > 0.85 ? '#ff7a1a' : '#ffd23a');
-      else if (typeof p.windup === 'number' && p.windup > 0) text(g, '!', x, top - 2, { align: 'center', color: '#ffd23a' });
-      if (s.ball.owner === p && p !== me && !s.settings.allAI) {
+      if (p.windup) bar(g, x - 10, top - 6, 20, 2, p.windup.c, p.windup.c > 0.85 ? '#ff7a1a' : '#ffd23a');
+      if (s.ball.owner === p && p !== me && user) {
         const w = textWidth(g, p.name);
         text(g, p.name, Math.max(w / 2 + 1, Math.min(W - w / 2 - 1, x)), top - 1, { align: 'center', color: p.team === 'A' ? '#bde0ff' : '#ffc8c0' });
       }
+      // Compañero fuera de pantalla: marca en el borde con su dorsal (se puede tocar para pasarle)
+      if (user && p.team === 'A' && p.role !== 'POR' && (x < 4 || x > W - 4 || y < 8 || y > H + 30)) {
+        const ex = Math.max(8, Math.min(W - 8, x)), ey = Math.max(24, Math.min(H - 8, y - 14));
+        rect(g, ex - 6, ey - 6, 13, 13, '#101010'); rect(g, ex - 5, ey - 5, 11, 11, p === me ? '#ffe81a' : '#3a8aff');
+        text(g, String(p.num), ex + 1, ey + 5, { align: 'center', color: p === me ? '#101010' : '#ffffff', outline: null });
+        this.edge.push({ id: p.id, x: ex, y: ey });
+      }
     }
-    if (!me || s.settings.allAI) return;
+    if (!me || !user) return;
     const x = Math.round(wx(me.x) - cx), y = Math.round(wy(me.y) - cy), top = y - 42 - Math.round(me.z * PXZ);
-    if (x < -10 || x > W + 10 || y < -10 || y > H + 50) {   // fuera de pantalla: flecha en el borde
-      const ex = Math.max(6, Math.min(W - 6, x)), ey = Math.max(6, Math.min(H - 6, y - 16));
-      rect(g, ex - 3, ey - 3, 7, 7, '#101010'); rect(g, ex - 2, ey - 2, 5, 5, '#ffe81a');
-      return;
-    }
+    if (x < -10 || x > W + 10 || y < -10 || y > H + 50) return;
     const bob = Math.round(Math.sin(this.t * 6) * 1.5);
-    // Flecha amarilla (cursor del jugador controlado)
+    // Flecha amarilla sobre el jugador destacado
     const ay = top - 8 + bob;
     g.fillStyle = '#101010'; g.beginPath(); g.moveTo(x - 5, ay - 1); g.lineTo(x + 6, ay - 1); g.lineTo(x + 0.5, ay + 6); g.closePath(); g.fill();
     g.fillStyle = '#ffe81a'; g.beginPath(); g.moveTo(x - 3.5, ay); g.lineTo(x + 4.5, ay); g.lineTo(x + 0.5, ay + 4); g.closePath(); g.fill();
     const w = textWidth(g, me.name);
     text(g, me.name, Math.max(w / 2 + 1, Math.min(W - w / 2 - 1, x)), ay - 3, { align: 'center', color: '#ffffff' });
-    // Barras: tiro cargado, pase fuerte, aguante
-    if (s.shoot.charging) bar(g, x - 12, y + 6, 24, 3, s.shoot.charge, s.shoot.charge > 0.85 ? '#ff7a1a' : '#ffd23a');
-    else if (s.pass && s.pass.charge > 0.12) bar(g, x - 12, y + 6, 24, 3, s.pass.charge, s.pass.charge > 0.85 ? '#ffffff' : '#6fe3ff');
-    if (me.stamina < 0.99) bar(g, x - 10, y + 11, 20, 1, me.stamina, me.tired ? '#e04a3a' : '#7ee36a');
-    // Punto de mira en la portería mientras cargas el tiro
-    if (s.shoot.charging) {
-      const half = F.goalW / 2 - 0.35, tx = Math.round(wx(F.w / 2 + Math.max(-1, Math.min(1, s.shoot.aimX)) * half) - cx), ty = Math.round(wy(0, 1) - cy);
-      ellipse(g, tx, ty, 4, 4, '#ffd23a'); rect(g, tx - 6, ty, 13, 1, '#ffd23a'); rect(g, tx, ty - 6, 1, 13, '#ffd23a');
-    }
+    if (me.stamina < 0.99) bar(g, x - 10, y + 6, 20, 1, me.stamina, me.tired ? '#e04a3a' : '#7ee36a');
   }
 
   // Presentación de supertécnica: franja inclinada con retrato y nombre

@@ -1,6 +1,6 @@
 # PROGRESO — estado del proyecto y punto de reanudación
 
-Última actualización: 2026-10-21 · Versión estable: **v0.3.0** · Rama `main` en GitHub (repositorio privado del
+Última actualización: 2026-11-11 · Versión estable: **v0.4.0** · Rama `main` en GitHub (repositorio privado del
 responsable del proyecto; se transferirá a otra cuenta más adelante).
 
 Rutas relativas a la carpeta del proyecto (`game/`). Los originales están en `../_original/` (el ZIP
@@ -32,9 +32,11 @@ Reglas del responsable del proyecto (vigentes):
   con ilustraciones, ajustes, sala de música (56 pistas), información.
 - Partido amistoso 5 contra 5: elegir equipos (Raimon o cualquiera de los 54 de los datos), nivel igualado o real,
   duración, alineación del Raimon (7 formaciones), pantalla VS, partido, resultado con estadísticas, revancha.
-- Partido: movimiento, pases, tiro cargado, regate, entradas, robos, supertécnicas con recarga y presentación con
-  retrato, porteros, fuera de juego, saques, dos partes, gol de oro, pausa (manual y automática al ocultar la
-  pestaña), abandono. Teclado y ratón (modo lápiz táctil). Marcador, radar y ficha en la pantalla superior.
+- Partido (v0.4.0): **solo ratón o dedo** — trayectorias dibujadas, pases a compañero o a un punto, menú de tiro,
+  presión; **batallas con menú** (regate, entrada, tiro, parada) con barra de 5 s y elección al azar si se agota;
+  **PT** por jugador (sin recargas) y **afinidades**; porteros, fuera de juego, saques, dos partes, gol de oro,
+  pausa (botón en pantalla y automática al ocultar la pestaña), abandono. Marcador, radar, ficha con PT y panel
+  de batalla en la pantalla superior. Diseño en `docs/2026-11-11-control-tactil-y-batallas.md`.
 - Guardado protegido: un dato dañado se copia una vez, se repara y se avisa.
 - Memoria acotada (audio decodificado y hojas de sprites).
 - Build de producción versionado (`dist/`), paquete de versión (`releases/`), recursos de terceros fuera de Git
@@ -45,7 +47,11 @@ Reglas del responsable del proyecto (vigentes):
   legendarias, máquina de cápsulas), **plantilla** (entrenar, Rayos, técnicas) y **Mi equipo** (también en el amistoso).
 
 ### No probado o pendiente
-- Mando: implementado, sin probar (no hay mando disponible).
+- Mando: solo en los menús, sin probar (no hay mando disponible). En el partido ya no se usa.
+- El control táctil se ha probado con eventos táctiles simulados en Brave, no en un teléfono real; la
+  disposición de las pantallas aún no está adaptada a móviles.
+- Equilibrio de las batallas (cuántos menús por partido, PT, probabilidades): ajustado con partidos automáticos,
+  pendiente de la opinión del responsable tras jugar.
 - Audio escuchado por una persona (solo se ha medido la señal).
 - Efectos de sonido auténticos: no existen en el ZIP (se sintetizan).
 - Licencia propia del código: sin elegir. HTML de referencia: el responsable indica que su código es abierto y
@@ -103,15 +109,14 @@ npm run publicar                             # build + publicar en Vercel (https
 git push && git push --tags                  # subir a GitHub
 ```
 
-## 6. Últimas pruebas (v0.3.0)
+## 6. Últimas pruebas (v0.4.0)
 
 | Prueba | Resultado |
 |---|---|
-| `node --test` (motor 3 + guardado 4 + progresión 7) | 14/14 |
-| `npm run test:e2e` (Brave): ventanas, partido, guardado dañado, audio, roguelike, gacha, plantilla, consola | 8/8 |
-| `npm run test:e2e:dist` (build de producción) | 8/8 |
+| `node --test` (motor y batallas 12 + guardado 4 + progresión 7) | 23/23 |
+| `npm run test:e2e` (Brave): ventanas, partido con ratón, partido con dedo, guardado dañado, audio, roguelike, gacha, plantilla, consola | 9/9 |
+| `npm run test:e2e:dist` (build de producción) | 9/9 |
 | Revisión visual de todas las pantallas (`node tests/e2e/capturas.mjs`) | correcta tras arreglar retratos y textos |
-| Paquete `releases/inazuma-0.3.0.zip` | generado (sha256 `fce010b2…`) |
 
 ## 7. Trabajo en curso y siguiente paso
 
@@ -126,7 +131,15 @@ con `npm run publicar`; el build genera `vercel.json` (caché) y `.vercelignore`
 `DESPLIEGUE.md` §4. Recordatorio: la web es pública y distribuye material de Inazuma Eleven (ver `LICENCIAS.md`);
 el responsable dijo que pediría permiso al autor del HTML antes de hacer público el repositorio.
 
-**Siguiente paso:** el que pida el responsable (ideas en el párrafo anterior).
+**Fase 8 hecha (2026-11-11, v0.4.0): control táctil y batallas con menú.** A petición del responsable (no le
+gustaba el control con teclado) el partido pasa a jugarse solo con ratón/dedo y las disputas se resuelven con
+menús como en la consola. Decisiones suyas: PT como en el original, quitar teclado y mando del partido, órdenes
+a cualquier jugador propio, y de móvil solo que responda el dedo. **No está publicado en Vercel:** la web sigue
+en la v0.3.0 hasta que el responsable lo pruebe en local y dé el visto bueno (`npm run publicar`).
+
+**Siguiente paso:** esperar su opinión tras jugar (ritmo de las batallas, dificultad, PT) y ajustar. Ideas
+pendientes de aprobación: disposición para teléfonos, tiros al primer toque, supertácticas, equipos especiales,
+cadenas y modo infinito del HTML de referencia.
 
 ## 8. Historial resumido
 
@@ -135,6 +148,9 @@ el responsable dijo que pediría permiso al autor del HTML antes de hacer públi
   producción; documentación de publicación; `v0.2.0`; repositorio privado en GitHub; puerto 3080. Fase 6:
   roguelike, colección, gacha y plantilla → `v0.3.0` (copia en `../backups/2026-10-21_v0.3.0/`). Fase 7: publicado
   en Vercel.
+
+- **Sesión 3 (2026-11-11):** control solo con ratón/dedo, batallas con menú, PT y afinidades → `v0.4.0`
+  (sin publicar en Vercel, a la espera de la prueba del responsable).
 
 ## 9. Qué leer primero al volver
 
